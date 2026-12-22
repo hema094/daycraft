@@ -10,6 +10,7 @@
   <title>DayCraft — Calm Daily Planner</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
       --bg: #F5F3EE;
@@ -893,6 +894,8 @@
         addHabit: 'New Habit',
         editHabit: 'Edit Habit',
         deleteHabit: 'Delete Habit',
+        deleteSeedWarn: 'This habit syncs with the {screen} screen. Deleting it will stop that screen from syncing until you add it again.',
+        confirmDelete: 'Yes, delete',
         habitName: 'Habit name',
         habitType: 'Type',
         habitTypes: { boolean: 'Done / Not yet', counter: 'Counter (+/-)', timer: 'Timer (minutes)', pages: 'Pages goal' },
@@ -1079,6 +1082,8 @@
         addHabit: 'عادة جديدة',
         editHabit: 'تعديل العادة',
         deleteHabit: 'حذف العادة',
+        deleteSeedWarn: 'هذه العادة مرتبطة بشاشة {screen}. حذفها سيوقف المزامنة معها حتى تعيد إضافتها.',
+        confirmDelete: 'نعم، احذف',
         habitName: 'اسم العادة',
         habitType: 'النوع',
         habitTypes: { boolean: 'تم / لم يتم بعد', counter: 'عداد (+/-)', timer: 'مؤقت (دقائق)', pages: 'هدف صفحات' },
@@ -1605,16 +1610,57 @@
     }
 
     /* =========================================================================
-       4. STORAGE LAYER (Local-first, structured for future Cloud Sync)
+       4. STORAGE LAYER (Local-first, deep-sanitized, structured for Cloud Sync)
        ========================================================================= */
     const STORAGE_KEY = 'groveday_v1';
-    const LEGACY_STORAGE_KEY = 'bloomday_v1';
+    const LINKED_SEED_KEYS = ['water', 'sleep', 'read', 'journal', 'nospend', 'deepwork', 'meditation'];
+    const SEED_SCREEN_MAP = {
+      water: 'nav.water',
+      sleep: 'nav.sleep',
+      read: 'nav.library',
+      journal: 'nav.journal',
+      nospend: 'nav.money',
+      deepwork: 'nav.forest',
+      meditation: 'nav.breathe'
+    };
+    const VALID_HABIT_TYPES = ['boolean', 'counter', 'timer', 'pages'];
+    const VALID_CATEGORIES = ['health', 'work', 'family', 'money', 'learning', 'rest'];
+    const VALID_QUALITIES = ['restful', 'calm', 'light', 'tired'];
+    const VALID_MOODS = ['radiant', 'calm', 'okay', 'tender', 'weary'];
+    const VALID_BOOK_STATUS = ['reading', 'finished', 'wishlist'];
+    const VALID_SEED_KEYS = ['water', 'gym', 'sleep', 'meditation', 'read', 'deepwork', 'nospend', 'family', 'steps', 'journal'];
+
+    function isPlainObj(v) {
+      return v !== null && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    function isDateKey(s) {
+      return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+    }
+
+    function finiteNum(v, fallback = 0) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function createSeedHabits(now = new Date().toISOString()) {
+      const allDays = [0, 1, 2, 3, 4, 5, 6];
+      return [
+        { id: 'h_water', seedKey: 'water', name: 'Drink water', icon: '💧', color: '#5B84A6', type: 'counter', goal: 8, step: 1, unit: 'glasses', category: 'health', days: allDays.slice(), updatedAt: now },
+        { id: 'h_gym', seedKey: 'gym', name: 'Gym', icon: '🏋️', color: '#4A7C59', type: 'timer', goal: 45, step: 5, unit: 'min', category: 'health', days: [6, 1, 3, 4], updatedAt: now },
+        { id: 'h_sleep', seedKey: 'sleep', name: 'Sleep', icon: '🌙', color: '#6B7B8C', type: 'counter', goal: 8, step: 0.5, unit: 'hrs', category: 'rest', days: allDays.slice(), updatedAt: now },
+        { id: 'h_meditation', seedKey: 'meditation', name: 'Meditation', icon: '🧘', color: '#4E8A8B', type: 'timer', goal: 10, step: 5, unit: 'min', category: 'rest', days: allDays.slice(), updatedAt: now },
+        { id: 'h_read', seedKey: 'read', name: 'Read', icon: '📖', color: '#A67B5B', type: 'pages', goal: 20, step: 2, unit: 'pages', category: 'learning', days: allDays.slice(), updatedAt: now },
+        { id: 'h_deepwork', seedKey: 'deepwork', name: 'Deep work', icon: '🎯', color: '#C89F4D', type: 'timer', goal: 60, step: 15, unit: 'min', category: 'work', days: [6, 0, 1, 2, 3], updatedAt: now },
+        { id: 'h_nospend', seedKey: 'nospend', name: 'No-spend day', icon: '💰', color: '#4A7C59', type: 'boolean', goal: 1, step: 1, unit: '', category: 'money', days: allDays.slice(), updatedAt: now },
+        { id: 'h_family', seedKey: 'family', name: 'Call family', icon: '🤝', color: '#C97B4B', type: 'boolean', goal: 1, step: 1, unit: '', category: 'family', days: allDays.slice(), updatedAt: now },
+        { id: 'h_steps', seedKey: 'steps', name: 'Steps', icon: '🚶', color: '#5B84A6', type: 'counter', goal: 8000, step: 1000, unit: 'steps', category: 'health', days: allDays.slice(), updatedAt: now },
+        { id: 'h_journal', seedKey: 'journal', name: 'Journaling', icon: '✍️', color: '#6E8B63', type: 'boolean', goal: 1, step: 1, unit: '', category: 'rest', days: allDays.slice(), updatedAt: now }
+      ];
+    }
 
     function createDefaultState() {
-      const today = todayKey();
       const now = new Date().toISOString();
-      const curMonth = today.slice(0, 7);
-      const allDays = [0, 1, 2, 3, 4, 5, 6];
       return {
         schemaVersion: 1,
         updatedAt: now,
@@ -1625,107 +1671,350 @@
           weekStart: 6, // Saturday
           nightMode: false
         },
-        habits: [
-          { id: 'h_water', seedKey: 'water', name: 'Drink water', icon: '💧', color: '#5B84A6', type: 'counter', goal: 8, step: 1, unit: 'glasses', category: 'health', days: allDays, updatedAt: now },
-          { id: 'h_gym', seedKey: 'gym', name: 'Gym', icon: '🏋️', color: '#4A7C59', type: 'timer', goal: 45, step: 5, unit: 'min', category: 'health', days: [6, 1, 3, 4], updatedAt: now },
-          { id: 'h_sleep', seedKey: 'sleep', name: 'Sleep', icon: '🌙', color: '#6B7B8C', type: 'counter', goal: 8, step: 0.5, unit: 'hrs', category: 'rest', days: allDays, updatedAt: now },
-          { id: 'h_meditation', seedKey: 'meditation', name: 'Meditation', icon: '🧘', color: '#4E8A8B', type: 'timer', goal: 10, step: 5, unit: 'min', category: 'rest', days: allDays, updatedAt: now },
-          { id: 'h_read', seedKey: 'read', name: 'Read', icon: '📖', color: '#A67B5B', type: 'pages', goal: 20, step: 2, unit: 'pages', category: 'learning', days: allDays, updatedAt: now },
-          { id: 'h_deepwork', seedKey: 'deepwork', name: 'Deep work', icon: '🎯', color: '#C89F4D', type: 'timer', goal: 60, step: 15, unit: 'min', category: 'work', days: [6, 0, 1, 2, 3], updatedAt: now },
-          { id: 'h_nospend', seedKey: 'nospend', name: 'No-spend day', icon: '💰', color: '#4A7C59', type: 'boolean', goal: 1, step: 1, unit: '', category: 'money', days: allDays, updatedAt: now },
-          { id: 'h_family', seedKey: 'family', name: 'Call family', icon: '🤝', color: '#C97B4B', type: 'boolean', goal: 1, step: 1, unit: '', category: 'family', days: allDays, updatedAt: now },
-          { id: 'h_steps', seedKey: 'steps', name: 'Steps', icon: '🚶', color: '#5B84A6', type: 'counter', goal: 8000, step: 1000, unit: 'steps', category: 'health', days: allDays, updatedAt: now },
-          { id: 'h_journal', seedKey: 'journal', name: 'Journaling', icon: '✍️', color: '#6E8B63', type: 'boolean', goal: 1, step: 1, unit: '', category: 'rest', days: allDays, updatedAt: now }
-        ],
+        habits: createSeedHabits(now),
         // Daily logs keyed by YYYY-MM-DD -> { habitId: number }
-        habitLogs: {
-          [today]: { h_water: 3, h_read: 8, h_family: 1 },
-          [addDays(today, -1)]: { h_water: 8, h_sleep: 8, h_meditation: 10, h_read: 20, h_family: 1, h_journal: 1 },
-          [addDays(today, -2)]: { h_water: 8, h_sleep: 7.5, h_read: 22, h_nospend: 1, h_steps: 8500 }
-        },
+        habitLogs: {},
         waterGoal: 8,
         // Sleep quality by YYYY-MM-DD
-        sleepMeta: {
-          [today]: { hours: 7.5, quality: 'calm' },
-          [addDays(today, -1)]: { hours: 8, quality: 'restful' },
-          [addDays(today, -2)]: { hours: 7.5, quality: 'calm' }
-        },
+        sleepMeta: {},
         // Top 3 tasks by YYYY-MM-DD
-        top3: {
-          [today]: [
-            { id: 't1', text: 'Take a peaceful 15-minute walk', done: false },
-            { id: 't2', text: 'Finish one focused work block', done: false },
-            { id: 't3', text: 'Drink 8 glasses of water', done: false }
-          ]
-        },
+        top3: {},
         // Timed schedule by YYYY-MM-DD
-        schedule: {
-          [today]: [
-            { id: 's1', time: '09:00', title: 'Morning coffee & gentle planning', color: '#E9BE74', done: true },
-            { id: 's2', time: '11:00', title: 'Deep work session', color: '#7CA982', done: false },
-            { id: 's3', time: '17:30', title: 'Walk & call family', color: '#E8A598', done: false }
-          ]
-        },
-        // Calendar events: array of { id, date, time, title, color, notes, updatedAt }
-        events: [
-          { id: 'ev1', date: today, time: '18:00', title: 'Evening tea & reading', color: '#B8A9C9', notes: 'Unwind slowly', updatedAt: now }
-        ],
+        schedule: {},
+        // Calendar events
+        events: [],
         // Yearly goals
-        goals: [
-          { id: 'g1', title: 'Read 12 books this year', category: 'learning', current: 3, target: 12, unit: 'books', updatedAt: now },
-          { id: 'g2', title: 'Build a peaceful emergency fund', category: 'money', current: 45, target: 100, unit: '%', updatedAt: now },
-          { id: 'g3', title: 'Move my body gently 3x a week', category: 'health', current: 60, target: 100, unit: '%', updatedAt: now }
-        ],
+        goals: [],
         // Countdowns
-        countdowns: [
-          { id: 'cd1', title: 'Summer Seaside Getaway', date: addDays(today, 45), icon: '🌊', color: '#94BBD9', updatedAt: now }
-        ],
+        countdowns: [],
         // Journal entries keyed by YYYY-MM-DD
-        journal: {
-          [addDays(today, -1)]: {
-            date: addDays(today, -1),
-            mood: 'calm',
-            text: 'Slow afternoon tea and a quiet walk. Feeling grateful for small routines.',
-            updatedAt: now
-          }
-        },
+        journal: {},
         // Money
         money: {
-          monthlyBudget: 15000,
-          entries: [
-            { id: 'm1', date: today, type: 'expense', amount: 180, category: 'Groceries', note: 'Fresh fruit & tea', updatedAt: now },
-            { id: 'm2', date: `${curMonth}-01`, type: 'income', amount: 18000, category: 'Salary', note: 'Monthly income', updatedAt: now }
-          ]
+          monthlyBudget: 0,
+          entries: []
         },
         // Library
-        books: [
-          { id: 'b1', title: 'Atomic Habits', author: 'James Clear', totalPages: 320, pagesRead: 96, color: '#7CA982', status: 'reading', updatedAt: now },
-          { id: 'b2', title: 'The Alchemist', author: 'Paulo Coelho', totalPages: 208, pagesRead: 208, color: '#E9BE74', status: 'finished', updatedAt: now }
-        ],
+        books: [],
         // Focus Forest
         forest: {
-          xp: 75,
-          trees: [
-            { id: 'tr1', date: addDays(today, -1), minutes: 25, label: 'Deep work' },
-            { id: 'tr2', date: addDays(today, -2), minutes: 25, label: 'Reading' },
-            { id: 'tr3', date: addDays(today, -2), minutes: 15, label: 'Meditation' }
-          ]
+          xp: 0,
+          trees: []
         },
         // Vision Board
         vision: {
-          theme: 'A year of gentle growth & calm presence',
-          cards: [
-            { id: 'v1', art: 'sunrise', image: '', caption: 'Slow, peaceful mornings', updatedAt: now },
-            { id: 'v2', art: 'reading', image: '', caption: 'Cozy evenings with a good book', updatedAt: now },
-            { id: 'v3', art: 'ocean', image: '', caption: 'Restful travels by the sea', updatedAt: now }
-          ]
+          theme: 'A year of steady growth & calm presence',
+          cards: []
         },
         // Notes
-        notes: [
-          { id: 'n1', title: 'Gentle reminders', body: 'Progress does not have to be loud. Even one bloom is a good day.', color: '#FAF3E1', pinned: true, updatedAt: now }
-        ],
+        notes: [],
         // Sunday Reset keyed by weekStart YYYY-MM-DD
-        resets: {}
+        resets: {},
+        // Persisted running timers (survive reload & midnight)
+        timers: {
+          habits: {},
+          forest: null,
+          breathe: null
+        }
+      };
+    }
+
+    function sanitizeState(raw) {
+      const def = createDefaultState();
+      if (!isPlainObj(raw)) return def;
+      const now = new Date().toISOString();
+
+      // Settings
+      const rs = isPlainObj(raw.settings) ? raw.settings : {};
+      const lang = (rs.lang === 'en' || rs.lang === 'ar') ? rs.lang : 'en';
+      const weekStart = [0, 1, 6].includes(Number(rs.weekStart)) ? Number(rs.weekStart) : 6;
+      const currency = (typeof rs.currency === 'string' && rs.currency.trim()) ? rs.currency.trim().slice(0, 8) : 'EGP';
+      const settings = {
+        name: (typeof rs.name === 'string' && rs.name.trim()) ? rs.name.trim() : 'Friend',
+        lang,
+        currency,
+        weekStart,
+        nightMode: Boolean(rs.nightMode)
+      };
+
+      // Habits (dedupe IDs, filter days 0-6, validate types/numbers)
+      let habits = def.habits;
+      if (Array.isArray(raw.habits)) {
+        const seenIds = new Set();
+        habits = [];
+        for (const h of raw.habits) {
+          if (!isPlainObj(h)) continue;
+          const id = (typeof h.id === 'string' && h.id.trim()) ? h.id.trim() : uid('h');
+          if (seenIds.has(id)) continue;
+          seenIds.add(id);
+          const type = VALID_HABIT_TYPES.includes(h.type) ? h.type : 'boolean';
+          const category = VALID_CATEGORIES.includes(h.category) ? h.category : 'health';
+          const rawDays = Array.isArray(h.days) ? h.days : [];
+          const cleanDays = Array.from(new Set(rawDays.map((d) => Number(d)).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)));
+          const seedKey = (typeof h.seedKey === 'string' && VALID_SEED_KEYS.includes(h.seedKey)) ? h.seedKey : null;
+          habits.push({
+            id,
+            seedKey,
+            name: (typeof h.name === 'string' && h.name.trim()) ? h.name.trim() : 'Habit',
+            icon: (typeof h.icon === 'string' && h.icon.trim()) ? h.icon.trim() : '🌿',
+            color: (typeof h.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(h.color.trim())) ? h.color.trim() : '#4A7C59',
+            type,
+            goal: type === 'boolean' ? 1 : Math.max(0.5, finiteNum(h.goal, 1)),
+            step: type === 'boolean' ? 1 : Math.max(0.5, finiteNum(h.step, 1)),
+            unit: type === 'boolean' ? '' : (typeof h.unit === 'string' ? h.unit.trim() : ''),
+            category,
+            days: cleanDays.length ? cleanDays : [0, 1, 2, 3, 4, 5, 6],
+            updatedAt: typeof h.updatedAt === 'string' ? h.updatedAt : now
+          });
+        }
+      }
+
+      // habitLogs: { YYYY-MM-DD: { habitId: finite non-negative number } }
+      const habitLogs = {};
+      if (isPlainObj(raw.habitLogs)) {
+        for (const [dk, dayObj] of Object.entries(raw.habitLogs)) {
+          if (!isDateKey(dk) || !isPlainObj(dayObj)) continue;
+          const cleanDay = {};
+          for (const [hid, val] of Object.entries(dayObj)) {
+            if (typeof hid !== 'string' || !hid) continue;
+            const n = finiteNum(val, NaN);
+            if (Number.isFinite(n) && n >= 0) cleanDay[hid] = n;
+          }
+          if (Object.keys(cleanDay).length) habitLogs[dk] = cleanDay;
+        }
+      }
+
+      // waterGoal
+      const waterGoal = Math.max(1, Math.min(20, Math.round(finiteNum(raw.waterGoal, 8))));
+
+      // sleepMeta
+      const sleepMeta = {};
+      if (isPlainObj(raw.sleepMeta)) {
+        for (const [dk, m] of Object.entries(raw.sleepMeta)) {
+          if (!isDateKey(dk) || !isPlainObj(m)) continue;
+          sleepMeta[dk] = {
+            hours: Math.max(0, Math.min(24, finiteNum(m.hours, 0))),
+            quality: VALID_QUALITIES.includes(m.quality) ? m.quality : 'calm'
+          };
+        }
+      }
+
+      // top3: { YYYY-MM-DD: [ { id, text, done } ] }
+      const top3 = {};
+      if (isPlainObj(raw.top3)) {
+        for (const [dk, arr] of Object.entries(raw.top3)) {
+          if (!isDateKey(dk) || !Array.isArray(arr)) continue;
+          top3[dk] = arr.filter(isPlainObj).map((it) => ({
+            id: (typeof it.id === 'string' && it.id) ? it.id : uid('t'),
+            text: typeof it.text === 'string' ? it.text : '',
+            done: Boolean(it.done)
+          })).filter((it) => it.text.trim());
+        }
+      }
+
+      // schedule: { YYYY-MM-DD: [ { id, time, title, color, done } ] }
+      const schedule = {};
+      if (isPlainObj(raw.schedule)) {
+        for (const [dk, arr] of Object.entries(raw.schedule)) {
+          if (!isDateKey(dk) || !Array.isArray(arr)) continue;
+          schedule[dk] = arr.filter(isPlainObj).map((b) => ({
+            id: (typeof b.id === 'string' && b.id) ? b.id : uid('s'),
+            time: typeof b.time === 'string' ? b.time : '09:00',
+            title: typeof b.title === 'string' ? b.title : '',
+            color: (typeof b.color === 'string' && b.color) ? b.color : '#4A7C59',
+            done: Boolean(b.done)
+          })).filter((b) => b.title.trim());
+        }
+      }
+
+      // events
+      const events = Array.isArray(raw.events) ? raw.events.filter(isPlainObj).map((ev) => ({
+        id: (typeof ev.id === 'string' && ev.id) ? ev.id : uid('ev'),
+        date: isDateKey(ev.date) ? ev.date : todayKey(),
+        time: typeof ev.time === 'string' ? ev.time : '',
+        title: typeof ev.title === 'string' ? ev.title : '',
+        color: (typeof ev.color === 'string' && ev.color) ? ev.color : '#5B84A6',
+        notes: typeof ev.notes === 'string' ? ev.notes : '',
+        updatedAt: typeof ev.updatedAt === 'string' ? ev.updatedAt : now
+      })).filter((ev) => ev.title.trim()) : [];
+
+      // goals
+      const goals = Array.isArray(raw.goals) ? raw.goals.filter(isPlainObj).map((g) => ({
+        id: (typeof g.id === 'string' && g.id) ? g.id : uid('g'),
+        title: typeof g.title === 'string' ? g.title : '',
+        category: VALID_CATEGORIES.includes(g.category) ? g.category : 'health',
+        current: Math.max(0, finiteNum(g.current, 0)),
+        target: Math.max(1, finiteNum(g.target, 100)),
+        unit: typeof g.unit === 'string' ? g.unit : '%',
+        updatedAt: typeof g.updatedAt === 'string' ? g.updatedAt : now
+      })).filter((g) => g.title.trim()) : [];
+
+      // countdowns
+      const countdowns = Array.isArray(raw.countdowns) ? raw.countdowns.filter(isPlainObj).map((cd) => ({
+        id: (typeof cd.id === 'string' && cd.id) ? cd.id : uid('cd'),
+        title: typeof cd.title === 'string' ? cd.title : '',
+        date: isDateKey(cd.date) ? cd.date : todayKey(),
+        icon: (typeof cd.icon === 'string' && cd.icon) ? cd.icon : '✈️',
+        color: (typeof cd.color === 'string' && cd.color) ? cd.color : '#5B84A6',
+        updatedAt: typeof cd.updatedAt === 'string' ? cd.updatedAt : now
+      })).filter((cd) => cd.title.trim()) : [];
+
+      // journal
+      const journal = {};
+      if (isPlainObj(raw.journal)) {
+        for (const [dk, e] of Object.entries(raw.journal)) {
+          if (!isDateKey(dk) || !isPlainObj(e)) continue;
+          journal[dk] = {
+            date: dk,
+            mood: VALID_MOODS.includes(e.mood) ? e.mood : 'calm',
+            text: typeof e.text === 'string' ? e.text : '',
+            updatedAt: typeof e.updatedAt === 'string' ? e.updatedAt : now
+          };
+        }
+      }
+
+      // money
+      const rm = isPlainObj(raw.money) ? raw.money : {};
+      const money = {
+        monthlyBudget: Math.max(0, finiteNum(rm.monthlyBudget, 0)),
+        entries: Array.isArray(rm.entries) ? rm.entries.filter(isPlainObj).map((m) => ({
+          id: (typeof m.id === 'string' && m.id) ? m.id : uid('m'),
+          date: isDateKey(m.date) ? m.date : todayKey(),
+          type: m.type === 'income' ? 'income' : 'expense',
+          amount: Math.max(0, finiteNum(m.amount, 0)),
+          category: typeof m.category === 'string' ? m.category : '',
+          note: typeof m.note === 'string' ? m.note : '',
+          updatedAt: typeof m.updatedAt === 'string' ? m.updatedAt : now
+        })) : []
+      };
+
+      // books
+      const books = Array.isArray(raw.books) ? raw.books.filter(isPlainObj).map((b) => {
+        const totalPages = Math.max(1, Math.round(finiteNum(b.totalPages, 100)));
+        const pagesRead = Math.max(0, Math.min(totalPages, Math.round(finiteNum(b.pagesRead, 0))));
+        return {
+          id: (typeof b.id === 'string' && b.id) ? b.id : uid('b'),
+          title: typeof b.title === 'string' ? b.title : 'Book',
+          author: typeof b.author === 'string' ? b.author : '',
+          totalPages,
+          pagesRead,
+          color: (typeof b.color === 'string' && b.color) ? b.color : '#4A7C59',
+          status: VALID_BOOK_STATUS.includes(b.status) ? b.status : 'reading',
+          todayLoggedDate: isDateKey(b.todayLoggedDate) ? b.todayLoggedDate : '',
+          todayLoggedPages: Math.max(0, Math.round(finiteNum(b.todayLoggedPages, 0))),
+          updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : now
+        };
+      }) : [];
+
+      // forest
+      const rf = isPlainObj(raw.forest) ? raw.forest : {};
+      const forest = {
+        xp: Math.max(0, Math.round(finiteNum(rf.xp, 0))),
+        trees: Array.isArray(rf.trees) ? rf.trees.filter(isPlainObj).map((tr) => ({
+          id: (typeof tr.id === 'string' && tr.id) ? tr.id : uid('tr'),
+          date: isDateKey(tr.date) ? tr.date : todayKey(),
+          minutes: Math.max(1, Math.round(finiteNum(tr.minutes, 25))),
+          label: typeof tr.label === 'string' ? tr.label : 'Focus'
+        })) : []
+      };
+
+      // vision
+      const rv = isPlainObj(raw.vision) ? raw.vision : {};
+      const vision = {
+        theme: typeof rv.theme === 'string' ? rv.theme : def.vision.theme,
+        cards: Array.isArray(rv.cards) ? rv.cards.filter(isPlainObj).map((c) => ({
+          id: (typeof c.id === 'string' && c.id) ? c.id : uid('v'),
+          art: (typeof c.art === 'string' && VISION_ARTWORKS[c.art]) ? c.art : 'sunrise',
+          image: typeof c.image === 'string' ? c.image : '',
+          caption: typeof c.caption === 'string' ? c.caption : '',
+          updatedAt: typeof c.updatedAt === 'string' ? c.updatedAt : now
+        })) : []
+      };
+
+      // notes
+      const notes = Array.isArray(raw.notes) ? raw.notes.filter(isPlainObj).map((n) => ({
+        id: (typeof n.id === 'string' && n.id) ? n.id : uid('n'),
+        title: typeof n.title === 'string' ? n.title : 'Note',
+        body: typeof n.body === 'string' ? n.body : '',
+        pinned: Boolean(n.pinned),
+        updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : now
+      })) : [];
+
+      // resets
+      const resets = {};
+      if (isPlainObj(raw.resets)) {
+        for (const [wk, rec] of Object.entries(raw.resets)) {
+          if (!isDateKey(wk) || !isPlainObj(rec)) continue;
+          const rt3 = Array.isArray(rec.top3) ? rec.top3 : [];
+          resets[wk] = {
+            q1: typeof rec.q1 === 'string' ? rec.q1 : '',
+            q2: typeof rec.q2 === 'string' ? rec.q2 : '',
+            q3: typeof rec.q3 === 'string' ? rec.q3 : '',
+            top3: [
+              typeof rt3[0] === 'string' ? rt3[0] : '',
+              typeof rt3[1] === 'string' ? rt3[1] : '',
+              typeof rt3[2] === 'string' ? rt3[2] : ''
+            ],
+            updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : now
+          };
+        }
+      }
+
+      // persisted timers
+      const rt = isPlainObj(raw.timers) ? raw.timers : {};
+      const timers = { habits: {}, forest: null, breathe: null };
+      if (isPlainObj(rt.habits)) {
+        for (const [hid, tm] of Object.entries(rt.habits)) {
+          if (!isPlainObj(tm) || !Number.isFinite(Number(tm.startMs)) || !isDateKey(tm.date)) continue;
+          timers.habits[hid] = {
+            habitId: hid,
+            startMs: Number(tm.startMs),
+            baseSec: Math.max(0, finiteNum(tm.baseSec, 0)),
+            date: tm.date
+          };
+        }
+      }
+      if (isPlainObj(rt.forest) && Number.isFinite(Number(rt.forest.durationMin))) {
+        timers.forest = {
+          running: Boolean(rt.forest.running),
+          durationMin: Math.max(1, Math.round(finiteNum(rt.forest.durationMin, 25))),
+          startMs: Number.isFinite(Number(rt.forest.startMs)) ? Number(rt.forest.startMs) : null,
+          elapsedBeforeSec: Math.max(0, finiteNum(rt.forest.elapsedBeforeSec, 0)),
+          date: isDateKey(rt.forest.date) ? rt.forest.date : todayKey()
+        };
+      }
+      if (isPlainObj(rt.breathe) && (rt.breathe.mode === 'box' || rt.breathe.mode === 'calm')) {
+        timers.breathe = {
+          running: Boolean(rt.breathe.running),
+          mode: rt.breathe.mode,
+          startMs: Number.isFinite(Number(rt.breathe.startMs)) ? Number(rt.breathe.startMs) : null,
+          elapsedBeforeSec: Math.max(0, finiteNum(rt.breathe.elapsedBeforeSec, 0)),
+          date: isDateKey(rt.breathe.date) ? rt.breathe.date : todayKey(),
+          chime: Boolean(rt.breathe.chime)
+        };
+      }
+
+      return {
+        schemaVersion: 1,
+        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
+        settings,
+        habits,
+        habitLogs,
+        waterGoal,
+        sleepMeta,
+        top3,
+        schedule,
+        events,
+        goals,
+        countdowns,
+        journal,
+        money,
+        books,
+        forest,
+        vision,
+        notes,
+        resets,
+        timers
       };
     }
 
@@ -1737,18 +2026,10 @@
     const BloomStorage = {
       load() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return createDefaultState();
           const parsed = JSON.parse(raw);
-          const def = createDefaultState();
-          return {
-            ...def,
-            ...parsed,
-            settings: { ...def.settings, ...(parsed.settings || {}) },
-            money: { ...def.money, ...(parsed.money || {}) },
-            forest: { ...def.forest, ...(parsed.forest || {}) },
-            vision: { ...def.vision, ...(parsed.vision || {}) }
-          };
+          return sanitizeState(parsed);
         } catch {
           return createDefaultState();
         }
@@ -1758,7 +2039,7 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         } catch (err) {
-          console.warn('BloomDay storage warning:', err);
+          console.warn('DayCraft storage warning:', err);
         }
       },
       exportJSON(data) {
@@ -1774,10 +2055,10 @@
       },
       parseImport(text) {
         const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.habits)) {
-          throw new Error('Invalid BloomDay backup');
+        if (!isPlainObj(parsed) || !Array.isArray(parsed.habits)) {
+          throw new Error('Invalid DayCraft backup');
         }
-        return parsed;
+        return sanitizeState(parsed);
       }
     };
 
@@ -1793,9 +2074,7 @@
       journalSearch: '',
       moneyMonth: todayKey().slice(0, 7),
       notesSearch: '',
-      activeHabitTimers: {}, // habitId -> { running, startMs, baseSec }
-      forestTimer: { running: false, durationMin: 25, remainingSec: 25 * 60, linkedHabitId: 'h_deepwork' },
-      breathe: { running: false, mode: 'box', phaseIdx: 0, secLeft: 4, cycles: 0, chime: false },
+      lastBreathePhaseKey: '',
       lastKnownDate: todayKey()
     };
 
@@ -1814,8 +2093,137 @@
     }
 
     /* =========================================================================
-       5. HABIT LOGIC, STREAKS & CROSS-FEATURE SYNC
+       5. HABIT LOGIC, LINKED SEED RESOLUTION, TIMERS & STREAKS
        ========================================================================= */
+    function findLinkedHabit(seedKey) {
+      return state.habits.find((h) => h.seedKey === seedKey)
+        || state.habits.find((h) => h.id === `h_${seedKey}`)
+        || null;
+    }
+
+    function matchSeedKeyByName(rawName) {
+      const norm = String(rawName || '').trim().toLowerCase();
+      if (!norm) return null;
+      for (const key of VALID_SEED_KEYS) {
+        const en = (I18N.en.seedHabits[key] || '').trim().toLowerCase();
+        const ar = (I18N.ar.seedHabits[key] || '').trim().toLowerCase();
+        if (norm === en || norm === ar) return key;
+      }
+      return null;
+    }
+
+    function formatHabitNumber(val) {
+      const n = Number(val || 0);
+      if (!Number.isFinite(n)) return '0';
+      if (Math.abs(n - Math.round(n)) < 0.001) return String(Math.round(n));
+      return String(Math.round(n * 10) / 10);
+    }
+
+    function getRunningHabitTimer(habitId) {
+      return state.timers?.habits?.[habitId] || null;
+    }
+
+    function getHabitTimerElapsedSec(tm, nowMs = Date.now()) {
+      if (!tm) return 0;
+      return Math.max(0, tm.baseSec + (nowMs - tm.startMs) / 1000);
+    }
+
+    function getForestTimerState(nowMs = Date.now()) {
+      const ft = state.timers?.forest || { running: false, durationMin: 25, startMs: null, elapsedBeforeSec: 0, date: todayKey() };
+      const totalSec = ft.durationMin * 60;
+      const elapsedSec = ft.elapsedBeforeSec + (ft.running && ft.startMs ? Math.max(0, (nowMs - ft.startMs) / 1000) : 0);
+      const remainingSec = Math.max(0, Math.ceil(totalSec - elapsedSec));
+      return { ...ft, totalSec, elapsedSec, remainingSec };
+    }
+
+    function getBreatheTimerState(nowMs = Date.now()) {
+      const bt = state.timers?.breathe || { running: false, mode: 'box', startMs: null, elapsedBeforeSec: 0, date: todayKey(), chime: false };
+      const phases = BREATHE_MODES[bt.mode] || BREATHE_MODES.box;
+      const cycleLen = phases.reduce((s, p) => s + p.sec, 0);
+      const totalElapsed = bt.elapsedBeforeSec + (bt.running && bt.startMs ? Math.max(0, (nowMs - bt.startMs) / 1000) : 0);
+      const cycles = Math.floor(totalElapsed / cycleLen);
+      let inCycle = totalElapsed % cycleLen;
+      let phaseIdx = 0;
+      for (let i = 0; i < phases.length; i++) {
+        if (inCycle < phases[i].sec) {
+          phaseIdx = i;
+          break;
+        }
+        inCycle -= phases[i].sec;
+      }
+      const curPhase = phases[phaseIdx];
+      const secLeft = Math.max(1, Math.ceil(curPhase.sec - inCycle));
+      return { ...bt, phases, phaseIdx, curPhase, secLeft, cycles, totalElapsed };
+    }
+
+    /**
+     * Reconciles all persisted timers against current wall-clock time (and midnight boundary).
+     * Any timer started on an earlier date is capped strictly at that date's midnight and credited to that date.
+     */
+    function reconcileTimers(nowMs = Date.now()) {
+      const today = toDateKey(new Date(nowMs));
+      let changed = false;
+      if (!state.timers) state.timers = { habits: {}, forest: null, breathe: null };
+      if (!state.timers.habits) state.timers.habits = {};
+
+      // 1. Habit timers
+      for (const [hid, tm] of Object.entries({ ...state.timers.habits })) {
+        if (!tm || !isDateKey(tm.date)) {
+          delete state.timers.habits[hid];
+          changed = true;
+          continue;
+        }
+        if (tm.date < today) {
+          const midnightMs = parseDateKey(addDays(tm.date, 1)).getTime();
+          const cappedEnd = Math.min(nowMs, midnightMs);
+          const elapsedSec = Math.max(0, (cappedEnd - tm.startMs) / 1000);
+          const totalMin = (tm.baseSec + elapsedSec) / 60;
+          delete state.timers.habits[hid];
+          const habit = state.habits.find((h) => h.id === hid);
+          if (habit) {
+            setHabitValue(hid, Math.max(getHabitValue(hid, tm.date), totalMin), tm.date, true, false);
+          }
+          changed = true;
+        }
+      }
+
+      // 2. Focus Forest timer
+      const ft = state.timers.forest;
+      if (ft && ft.running && ft.startMs) {
+        if (ft.date < today) {
+          const midnightMs = parseDateKey(addDays(ft.date, 1)).getTime();
+          const cappedEnd = Math.min(nowMs, midnightMs);
+          const elapsedSec = ft.elapsedBeforeSec + Math.max(0, (cappedEnd - ft.startMs) / 1000);
+          const durationMin = ft.durationMin;
+          const origDate = ft.date;
+          state.timers.forest = { running: false, durationMin, startMs: null, elapsedBeforeSec: 0, date: today };
+          if (elapsedSec >= durationMin * 60) {
+            state.forest.trees.push({ id: uid('tr'), date: origDate, minutes: durationMin, label: 'Focus' });
+            state.forest.xp = (state.forest.xp || 0) + 25;
+            const dw = findLinkedHabit('deepwork');
+            if (dw) setHabitValue(dw.id, getHabitValue(dw.id, origDate) + durationMin, origDate, true, false);
+          }
+          changed = true;
+        } else {
+          const elapsedSec = ft.elapsedBeforeSec + Math.max(0, (nowMs - ft.startMs) / 1000);
+          if (elapsedSec >= ft.durationMin * 60) {
+            completeForestTree(ft.date, false);
+            changed = true;
+          }
+        }
+      }
+
+      // 3. Breathing timer
+      const bt = state.timers.breathe;
+      if (bt && bt.running && bt.date < today) {
+        state.timers.breathe = { ...bt, running: false, startMs: null, elapsedBeforeSec: 0, date: today };
+        changed = true;
+      }
+
+      if (changed) persist();
+      return changed;
+    }
+
     function isHabitScheduledOn(habit, dateKey) {
       const dow = parseDateKey(dateKey).getDay();
       return !habit.days || habit.days.length === 0 || habit.days.includes(dow);
@@ -1830,16 +2238,18 @@
       return val >= (Number(habit.goal) || 1);
     }
 
-    function setHabitValue(habitId, value, dateKey = todayKey(), silent = false) {
+    function setHabitValue(habitId, value, dateKey = todayKey(), silent = false, shouldRender = true) {
       const habit = state.habits.find((h) => h.id === habitId);
       if (!habit) return;
       const wasDone = isHabitCompleteOnDate(habit, dateKey);
       if (!state.habitLogs[dateKey]) state.habitLogs[dateKey] = {};
-      const cleanVal = Math.max(0, Math.round(Number(value) * 100) / 100);
+      const numVal = finiteNum(value, 0);
+      // Keep full sub-minute precision for timers; round cleanly to 4 decimals internally
+      const cleanVal = Math.max(0, Math.round(numVal * 10000) / 10000);
       state.habitLogs[dateKey][habitId] = cleanVal;
 
       // Sync Sleep meta when Sleep habit updates
-      if (habitId === 'h_sleep' || habit.seedKey === 'sleep') {
+      if (habit.seedKey === 'sleep' || habitId === 'h_sleep') {
         if (!state.sleepMeta[dateKey]) state.sleepMeta[dateKey] = { hours: cleanVal, quality: 'calm' };
         else state.sleepMeta[dateKey].hours = cleanVal;
       }
@@ -1849,7 +2259,7 @@
       if (!wasDone && nowDone && !silent) {
         showToast(t('toasts.bloomed'));
       }
-      render();
+      if (shouldRender) render();
     }
 
     function quickToggleHabit(habitId) {
@@ -2041,8 +2451,11 @@
       const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
       const gardenStreak = calculateDailyGardenStreak();
       const tod = getTimeOfDay();
-      const waterVal = getHabitValue('h_water', tk);
-      const sleepVal = state.sleepMeta[tk]?.hours ?? getHabitValue('h_sleep', tk);
+      const waterHabit = findLinkedHabit('water');
+      const sleepHabit = findLinkedHabit('sleep');
+      const waterVal = waterHabit ? getHabitValue(waterHabit.id, tk) : 0;
+      const waterGoal = waterHabit ? Number(waterHabit.goal) || state.waterGoal : state.waterGoal;
+      const sleepVal = state.sleepMeta[tk]?.hours ?? (sleepHabit ? getHabitValue(sleepHabit.id, tk) : 0);
       const top3 = state.top3[tk] || [];
 
       return `<div class="view-enter">
@@ -2095,13 +2508,13 @@
             </div>
             <div style="display:flex; align-items:center; justify-content:space-between; margin:14px 0;">
               <div>
-                <div class="serif" style="font-size:28px;">${waterVal} / ${state.waterGoal}</div>
+                <div class="serif" style="font-size:28px;">${waterVal} / ${waterGoal}</div>
                 <div class="page-sub">${t('glasses')}</div>
               </div>
               <button class="btn btn-primary" onclick="addWaterGlass(1)">+1 💧</button>
             </div>
             <div class="habit-progress-bar">
-              <div class="habit-progress-fill" style="width:${Math.min(100, (waterVal / state.waterGoal) * 100)}%; background:var(--sky);"></div>
+              <div class="habit-progress-fill" style="width:${Math.min(100, (waterVal / Math.max(1, waterGoal)) * 100)}%; background:var(--sky);"></div>
             </div>
           </div>
 
@@ -2143,19 +2556,21 @@
       const tk = todayKey();
       const val = getHabitValue(h.id, tk);
       const goal = Number(h.goal) || 1;
-      const pct = Math.min(100, Math.round((val / goal) * 100));
-      const bloomed = val >= goal;
-      const streak = calculateHabitStreak(h);
-      const timer = state.ui.activeHabitTimers[h.id];
-      const isRunning = timer?.running;
-      let displayVal = `${val} / ${goal} ${h.unit || ''}`.trim();
-      if (h.type === 'boolean') displayVal = bloomed ? t('done') : t('notYet');
+      const timer = getRunningHabitTimer(h.id);
+      const isRunning = Boolean(timer && timer.date === tk);
+      let effectiveVal = val;
+      let displayVal = `${formatHabitNumber(val)} / ${goal} ${h.unit || ''}`.trim();
+      if (h.type === 'boolean') displayVal = val >= goal ? t('done') : t('notYet');
       if (h.type === 'timer' && isRunning) {
-        const elapsedSec = timer.baseSec + Math.floor((Date.now() - timer.startMs) / 1000);
+        const elapsedSec = Math.floor(getHabitTimerElapsedSec(timer));
+        effectiveVal = elapsedSec / 60;
         const mins = Math.floor(elapsedSec / 60);
         const secs = String(elapsedSec % 60).padStart(2, '0');
         displayVal = `${mins}:${secs} / ${goal} ${h.unit || 'min'}`;
       }
+      const pct = Math.min(100, Math.round((effectiveVal / goal) * 100));
+      const bloomed = effectiveVal >= goal;
+      const streak = calculateHabitStreak(h);
 
       let controlHTML = '';
       if (h.type === 'boolean') {
@@ -2179,12 +2594,12 @@
             <button class="btn ${isRunning ? 'btn-honey' : 'btn-primary'} btn-sm" style="flex:1;" onclick="toggleHabitTimer('${h.id}')">
               ${isRunning ? '⏸ ' + t('pause') : '▶ ' + t('start')}
             </button>
-            <button class="btn btn-soft btn-sm" onclick="setHabitValue('${h.id}', ${val + step})" title="Quick add">+${step}m</button>
+            <button class="btn btn-soft btn-sm" onclick="addTimerQuickMinutes('${h.id}', ${step})" title="Quick add">+${step}m</button>
           </div>`;
       }
 
-      return `<article class="habit-card ${bloomed ? 'bloomed' : ''}" style="--habit-color:${h.color || '#7CA982'}; --fill-pct:${pct}%;">
-        <div class="habit-liquid"></div>
+      return `<article class="habit-card ${bloomed ? 'bloomed' : ''}" data-habit-card="${h.id}" style="--habit-color:${h.color || '#4A7C59'}; --fill-pct:${pct}%;">
+        <div class="habit-liquid" data-habit-liquid="${h.id}"></div>
         <div class="habit-top">
           <div style="display:flex; gap:11px; align-items:center; min-width:0;">
             <div class="habit-icon-box" aria-hidden="true">${escapeHtml(h.icon || '🌱')}</div>
@@ -2195,7 +2610,7 @@
               <div style="font-size:12.5px; color:var(--text-muted); display:flex; align-items:center; gap:8px;">
                 <span>🔥 ${streak} ${t('days')}</span>
                 <span>·</span>
-                <span>${escapeHtml(displayVal)}</span>
+                <span data-habit-timer-display="${h.id}">${escapeHtml(displayVal)}</span>
               </div>
             </div>
           </div>
@@ -2205,24 +2620,40 @@
           </div>
         </div>
         <div class="habit-progress-bar">
-          <div class="habit-progress-fill" style="width:${pct}%;"></div>
+          <div class="habit-progress-fill" data-habit-bar="${h.id}" style="width:${pct}%;"></div>
         </div>
         <div class="habit-controls">${controlHTML}</div>
       </article>`;
     }
 
+    function addTimerQuickMinutes(habitId, mins) {
+      reconcileTimers();
+      const tm = getRunningHabitTimer(habitId);
+      if (tm) {
+        tm.baseSec += mins * 60;
+        persist();
+        updateLiveTimerDisplays();
+        return;
+      }
+      setHabitValue(habitId, getHabitValue(habitId) + mins);
+    }
+
     function toggleHabitTimer(habitId) {
+      reconcileTimers();
       const h = state.habits.find((x) => x.id === habitId);
       if (!h) return;
-      const cur = state.ui.activeHabitTimers[habitId];
-      if (cur && cur.running) {
-        const totalSec = cur.baseSec + Math.floor((Date.now() - cur.startMs) / 1000);
-        const totalMin = Math.round((totalSec / 60) * 10) / 10;
-        delete state.ui.activeHabitTimers[habitId];
-        setHabitValue(habitId, Math.max(getHabitValue(habitId), totalMin));
+      const tk = todayKey();
+      const cur = getRunningHabitTimer(habitId);
+      if (cur) {
+        const totalSec = getHabitTimerElapsedSec(cur);
+        const totalMin = totalSec / 60; // full precision kept internally
+        const targetDate = cur.date;
+        delete state.timers.habits[habitId];
+        setHabitValue(habitId, Math.max(getHabitValue(habitId, targetDate), totalMin), targetDate);
       } else {
-        const baseSec = Math.round(getHabitValue(habitId) * 60);
-        state.ui.activeHabitTimers[habitId] = { running: true, startMs: Date.now(), baseSec };
+        const baseSec = getHabitValue(habitId, tk) * 60; // full precision
+        state.timers.habits[habitId] = { habitId, startMs: Date.now(), baseSec, date: tk };
+        persist();
         render();
       }
     }
@@ -2267,7 +2698,7 @@
             <span>${t('moreLbl')}</span>
           </div>
         </div>
-        <div class="heatmap-wrap">
+        <div class="heatmap-wrap" data-heatmap-scroll="true">
           <div class="heatmap-grid">${cells.join('')}</div>
         </div>
       </section>`;
@@ -2375,17 +2806,28 @@
         const fd = new FormData(e.target);
         const days = Array.from(document.querySelectorAll('#daysPicker .day-chip.on')).map((el) => Number(el.dataset.day));
         const type = fd.get('type');
+        const name = fd.get('name').trim();
+        let resolvedSeedKey = editing ? (editing.seedKey || null) : null;
+        let resolvedId = editing ? editing.id : uid('h');
+        if (!editing) {
+          const matched = matchSeedKeyByName(name);
+          if (matched && !findLinkedHabit(matched)) {
+            resolvedSeedKey = matched;
+            const origId = `h_${matched}`;
+            if (!state.habits.some((x) => x.id === origId)) resolvedId = origId;
+          }
+        }
         const payload = {
-          id: editing ? editing.id : uid('h'),
-          seedKey: editing?.seedKey || null,
-          name: fd.get('name').trim(),
+          id: resolvedId,
+          seedKey: resolvedSeedKey,
+          name,
           type,
           category: fd.get('category'),
           goal: type === 'boolean' ? 1 : Math.max(0.5, Number(fd.get('goal')) || 1),
           step: type === 'boolean' ? 1 : Math.max(0.5, Number(fd.get('step')) || 1),
           unit: type === 'boolean' ? '' : (fd.get('unit') || '').trim(),
           icon: fd.get('icon') || '🌿',
-          color: fd.get('color') || '#7CA982',
+          color: fd.get('color') || '#4A7C59',
           days: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
           updatedAt: new Date().toISOString()
         };
@@ -2395,6 +2837,7 @@
         } else {
           state.habits.push(payload);
         }
+        if (payload.seedKey === 'water') state.waterGoal = Math.max(1, Math.min(20, Math.round(payload.goal)));
         persist();
         closeModal();
         showToast(t('toasts.saved'));
@@ -2414,8 +2857,23 @@
       btn.closest('form').querySelector('input[name="color"]').value = btn.dataset.color;
     }
 
-    function deleteHabit(id) {
-      state.habits = state.habits.filter((h) => h.id !== id);
+    function deleteHabit(id, confirmed = false) {
+      const h = state.habits.find((x) => x.id === id);
+      if (!h) return;
+      if (!confirmed && h.seedKey && LINKED_SEED_KEYS.includes(h.seedKey)) {
+        const screenLabel = t(SEED_SCREEN_MAP[h.seedKey] || 'nav.habits');
+        openModal(`
+          <h2 style="font-size:20px; margin-bottom:10px;">${t('deleteHabit')}: ${escapeHtml(getHabitDisplayName(h))}</h2>
+          <p class="page-sub" style="margin-bottom:18px;">${escapeHtml(t('deleteSeedWarn', { screen: screenLabel }))}</p>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+            <button type="button" class="btn btn-honey" onclick="deleteHabit('${h.id}', true)">${t('confirmDelete')}</button>
+          </div>
+        `);
+        return;
+      }
+      if (state.timers?.habits?.[id]) delete state.timers.habits[id];
+      state.habits = state.habits.filter((x) => x.id !== id);
       persist();
       closeModal();
       showToast(t('toasts.saved'));
@@ -2430,20 +2888,31 @@
     // SCREEN 3: WATER
     function addWaterGlass(delta) {
       const tk = todayKey();
-      const cur = getHabitValue('h_water', tk);
-      setHabitValue('h_water', Math.max(0, cur + delta), tk);
+      const wh = findLinkedHabit('water');
+      if (wh) {
+        const cur = getHabitValue(wh.id, tk);
+        setHabitValue(wh.id, Math.max(0, cur + delta), tk);
+      } else {
+        if (!state.habitLogs[tk]) state.habitLogs[tk] = {};
+        const cur = Number(state.habitLogs[tk].h_water || 0);
+        state.habitLogs[tk].h_water = Math.max(0, cur + delta);
+        persist();
+        render();
+      }
     }
 
     function renderWater() {
       const tk = todayKey();
-      const count = getHabitValue('h_water', tk);
-      const goal = state.waterGoal || 8;
+      const wh = findLinkedHabit('water');
+      const wid = wh ? wh.id : 'h_water';
+      const count = getHabitValue(wid, tk);
+      const goal = wh ? (Number(wh.goal) || state.waterGoal || 8) : (state.waterGoal || 8);
       const pct = Math.min(100, Math.round((count / goal) * 100));
       const fillY = 205 - (pct / 100) * 145;
 
       const last7 = Array.from({ length: 7 }, (_, i) => {
         const dk = addDays(tk, -(6 - i));
-        const v = getHabitValue('h_water', dk);
+        const v = getHabitValue(wid, dk);
         return { dk, v, label: I18N[state.settings.lang].dayNamesShort[parseDateKey(dk).getDay()] };
       });
 
@@ -2518,7 +2987,7 @@
 
     function changeWaterGoal(delta) {
       state.waterGoal = Math.max(1, Math.min(20, (state.waterGoal || 8) + delta));
-      const wh = state.habits.find((h) => h.id === 'h_water');
+      const wh = findLinkedHabit('water');
       if (wh) wh.goal = state.waterGoal;
       persist();
       render();
@@ -2527,10 +2996,12 @@
     // SCREEN 4: SLEEP
     function getWeeklySleepAvg() {
       const tk = todayKey();
+      const sh = findLinkedHabit('sleep');
+      const sid = sh ? sh.id : 'h_sleep';
       let sum = 0, cnt = 0;
       for (let i = 0; i < 7; i++) {
         const dk = addDays(tk, -i);
-        const hrs = state.sleepMeta[dk]?.hours ?? getHabitValue('h_sleep', dk);
+        const hrs = state.sleepMeta[dk]?.hours ?? getHabitValue(sid, dk);
         if (hrs > 0) { sum += Number(hrs); cnt++; }
       }
       return cnt ? (sum / cnt).toFixed(1) : '0.0';
@@ -2541,7 +3012,13 @@
       const hrs = Number(val);
       if (!state.sleepMeta[tk]) state.sleepMeta[tk] = { hours: hrs, quality: 'calm' };
       else state.sleepMeta[tk].hours = hrs;
-      setHabitValue('h_sleep', hrs, tk, true);
+      const sh = findLinkedHabit('sleep');
+      if (sh) {
+        setHabitValue(sh.id, hrs, tk, true);
+      } else {
+        persist();
+        render();
+      }
     }
 
     function setSleepQuality(q) {
@@ -2554,11 +3031,13 @@
 
     function renderSleep() {
       const tk = todayKey();
-      const meta = state.sleepMeta[tk] || { hours: getHabitValue('h_sleep', tk) || 7.5, quality: 'calm' };
+      const sh = findLinkedHabit('sleep');
+      const sid = sh ? sh.id : 'h_sleep';
+      const meta = state.sleepMeta[tk] || { hours: getHabitValue(sid, tk) || 0, quality: 'calm' };
       const hrs = Number(meta.hours || 0);
       const last7 = Array.from({ length: 7 }, (_, i) => {
         const dk = addDays(tk, -(6 - i));
-        const v = state.sleepMeta[dk]?.hours ?? getHabitValue('h_sleep', dk);
+        const v = state.sleepMeta[dk]?.hours ?? getHabitValue(sid, dk);
         return { label: I18N[state.settings.lang].dayNamesShort[parseDateKey(dk).getDay()], v: Number(v || 0) };
       });
       const moonPos = ((hrs - 3) / 9) * 200 + 40;
@@ -3162,11 +3641,14 @@
       const dk = state.ui.journalDate;
       const text = document.getElementById('journalTextarea').value.trim();
       const mood = state.journal[dk]?.mood || 'calm';
+      const jh = findLinkedHabit('journal');
+      const isFuture = dk > todayKey();
       if (!text) {
         delete state.journal[dk];
+        if (jh && !isFuture) setHabitValue(jh.id, 0, dk, true, false);
       } else {
         state.journal[dk] = { date: dk, mood, text, updatedAt: new Date().toISOString() };
-        if (dk === todayKey()) setHabitValue('h_journal', 1, dk, true);
+        if (jh && !isFuture) setHabitValue(jh.id, 1, dk, true, false);
       }
       persist();
       showToast(t('toasts.saved'));
@@ -3174,6 +3656,26 @@
     }
 
     // SCREEN 9: MONEY (EGP default, calm budget, no-spend counter)
+    function syncNoSpendForDate(dateKey) {
+      if (!isDateKey(dateKey) || dateKey > todayKey()) return;
+      const nsh = findLinkedHabit('nospend');
+      if (!nsh) return;
+      const hasExpense = (state.money.entries || []).some((e) => e.date === dateKey && e.type === 'expense');
+      if (hasExpense) {
+        setHabitValue(nsh.id, 0, dateKey, true, false);
+      } else {
+        setHabitValue(nsh.id, 1, dateKey, true, false);
+      }
+    }
+
+    function toggleTodayNoSpend() {
+      const tk = todayKey();
+      const nsh = findLinkedHabit('nospend');
+      if (!nsh) return;
+      const cur = getHabitValue(nsh.id, tk) >= 1;
+      setHabitValue(nsh.id, cur ? 0 : 1, tk);
+    }
+
     function renderMoney() {
       const month = state.ui.moneyMonth;
       const entries = (state.money.entries || []).filter((e) => (e.date || '').startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
@@ -3183,9 +3685,11 @@
       const left = budget - totalExpense;
       const usedPct = budget > 0 ? Math.min(100, Math.round((totalExpense / budget) * 100)) : 0;
 
-      // Count no-spend days in this month (from No-spend habit logs)
-      const noSpendCount = Object.entries(state.habitLogs).filter(([dk, logs]) => dk.startsWith(month) && Number(logs.h_nospend || 0) >= 1).length;
-      const todayNoSpend = getHabitValue('h_nospend', todayKey()) >= 1;
+      // Count no-spend days in this month (from linked No-spend habit logs)
+      const nsh = findLinkedHabit('nospend');
+      const nsId = nsh ? nsh.id : 'h_nospend';
+      const noSpendCount = Object.entries(state.habitLogs).filter(([dk, logs]) => dk.startsWith(month) && Number(logs[nsId] || 0) >= 1).length;
+      const todayNoSpend = getHabitValue(nsId, todayKey()) >= 1;
 
       return `<div class="view-enter">
         <div class="page-header">
@@ -3216,7 +3720,7 @@
               <div class="field-label">${t('noSpendDays')}</div>
               <div class="serif" style="font-size:28px;">🌿 ${noSpendCount} ${t('days')}</div>
             </div>
-            <button class="btn btn-sm ${todayNoSpend ? 'btn-primary' : 'btn-soft'}" style="margin-top:10px;" onclick="setHabitValue('h_nospend', ${todayNoSpend ? 0 : 1})">
+            <button class="btn btn-sm ${todayNoSpend ? 'btn-primary' : 'btn-soft'}" style="margin-top:10px;" onclick="toggleTodayNoSpend()">
               ${todayNoSpend ? '✓ ' + t('noSpendMarked') : t('markNoSpend')}
             </button>
           </div>
@@ -3268,22 +3772,26 @@
     function addMoneyEntry(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      state.money.entries.push({
+      const entry = {
         id: uid('m'),
-        type: fd.get('type'),
-        amount: Number(fd.get('amount')) || 0,
+        type: fd.get('type') === 'income' ? 'income' : 'expense',
+        amount: Math.max(0, Number(fd.get('amount')) || 0),
         category: (fd.get('category') || '').trim(),
         date: fd.get('date'),
         note: (fd.get('note') || '').trim(),
         updatedAt: new Date().toISOString()
-      });
+      };
+      state.money.entries.push(entry);
+      if (entry.type === 'expense') syncNoSpendForDate(entry.date);
       persist();
       showToast(t('toasts.saved'));
       render();
     }
 
     function deleteMoneyEntry(id) {
+      const target = state.money.entries.find((x) => x.id === id);
       state.money.entries = state.money.entries.filter((x) => x.id !== id);
+      if (target && target.type === 'expense') syncNoSpendForDate(target.date);
       persist();
       render();
     }
@@ -3294,7 +3802,8 @@
 
     // SCREEN 10: LIBRARY (feeds the Read habit!)
     function renderLibrary() {
-      const readToday = getHabitValue('h_read', todayKey());
+      const rh = findLinkedHabit('read') || state.habits.find((h) => h.type === 'pages');
+      const readToday = rh ? getHabitValue(rh.id, todayKey()) : 0;
       return `<div class="view-enter">
         <div class="page-header">
           <div>
@@ -3345,14 +3854,21 @@
     function logBookPages(bookId, pages) {
       const b = state.books.find((x) => x.id === bookId);
       if (!b || pages <= 0) return;
-      b.pagesRead = Math.min(Number(b.totalPages), Number(b.pagesRead) + pages);
+      const before = Number(b.pagesRead) || 0;
+      const after = Math.min(Number(b.totalPages), before + pages);
+      const actualAdded = Math.max(0, after - before);
+      if (actualAdded <= 0) return;
+      b.pagesRead = after;
       if (b.pagesRead >= Number(b.totalPages)) b.status = 'finished';
       else b.status = 'reading';
+      const tk = todayKey();
+      b.todayLoggedPages = (b.todayLoggedDate === tk ? Number(b.todayLoggedPages || 0) : 0) + actualAdded;
+      b.todayLoggedDate = tk;
       // Feed the Read habit!
-      const readHabit = state.habits.find((h) => h.id === 'h_read' || h.seedKey === 'read' || h.type === 'pages');
+      const readHabit = findLinkedHabit('read') || state.habits.find((h) => h.type === 'pages');
       if (readHabit) {
-        const cur = getHabitValue(readHabit.id, todayKey());
-        setHabitValue(readHabit.id, cur + pages, todayKey());
+        const cur = getHabitValue(readHabit.id, tk);
+        setHabitValue(readHabit.id, cur + actualAdded, tk);
       } else {
         persist();
         render();
@@ -3416,14 +3932,44 @@
       document.getElementById('bookForm').onsubmit = (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
+        const tk = todayKey();
+        const totalPages = Math.max(1, Math.round(Number(fd.get('totalPages')) || 100));
+        const newPagesRead = Math.max(0, Math.min(totalPages, Math.round(Number(fd.get('pagesRead')) || 0)));
+        const oldPagesRead = b ? (Number(b.pagesRead) || 0) : 0;
+        const delta = b ? (newPagesRead - oldPagesRead) : 0;
+        let todayLoggedDate = b?.todayLoggedDate || '';
+        let todayLoggedPages = todayLoggedDate === tk ? Number(b?.todayLoggedPages || 0) : 0;
+
+        if (b && delta !== 0) {
+          const readHabit = findLinkedHabit('read') || state.habits.find((h) => h.type === 'pages');
+          if (delta > 0) {
+            todayLoggedDate = tk;
+            todayLoggedPages += delta;
+            if (readHabit) {
+              setHabitValue(readHabit.id, getHabitValue(readHabit.id, tk) + delta, tk, false, false);
+            }
+          } else {
+            // Only subtract from today's reading up to what was actually logged today on this book
+            const subtractFromToday = Math.min(-delta, todayLoggedPages);
+            if (subtractFromToday > 0) {
+              todayLoggedPages -= subtractFromToday;
+              if (readHabit) {
+                setHabitValue(readHabit.id, Math.max(0, getHabitValue(readHabit.id, tk) - subtractFromToday), tk, true, false);
+              }
+            }
+          }
+        }
+
         const item = {
           id: b ? b.id : uid('b'),
           title: fd.get('title').trim(),
           author: fd.get('author').trim(),
-          pagesRead: Math.max(0, Number(fd.get('pagesRead')) || 0),
-          totalPages: Math.max(1, Number(fd.get('totalPages')) || 100),
+          pagesRead: newPagesRead,
+          totalPages,
           status: fd.get('status'),
           color: b?.color || PASTEL_PALETTE[state.books.length % PASTEL_PALETTE.length],
+          todayLoggedDate,
+          todayLoggedPages,
           updatedAt: new Date().toISOString()
         };
         if (b) state.books[state.books.findIndex((x) => x.id === b.id)] = item;
@@ -3436,10 +3982,8 @@
 
     // SCREEN 11: FOCUS FOREST
     function renderForest() {
-      const ft = state.ui.forestTimer;
-      const totalSec = ft.durationMin * 60;
-      const elapsed = totalSec - ft.remainingSec;
-      const progress = totalSec > 0 ? Math.min(1, Math.max(0, elapsed / totalSec)) : 0;
+      const ft = getForestTimerState();
+      const progress = ft.totalSec > 0 ? Math.min(1, Math.max(0, ft.elapsedSec / ft.totalSec)) : 0;
       const mins = String(Math.floor(ft.remainingSec / 60)).padStart(2, '0');
       const secs = String(ft.remainingSec % 60).padStart(2, '0');
       const xp = state.forest.xp || 0;
@@ -3457,8 +4001,8 @@
 
         <div class="grid-2">
           <div class="card" style="text-align:center;">
-            ${renderTreeStageSVG(ft.running || elapsed > 0 ? progress : 0.25)}
-            <div class="serif" style="font-size:44px; letter-spacing:0.03em; margin:4px 0 12px;">${mins}:${secs}</div>
+            <div data-forest-tree>${renderTreeStageSVG(ft.running || ft.elapsedSec > 0 ? progress : 0.25)}</div>
+            <div class="serif" data-forest-time style="font-size:44px; letter-spacing:0.03em; margin:4px 0 12px;">${mins}:${secs}</div>
             <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
               ${[15, 25, 45, 60].map((m) => `
                 <button class="btn btn-sm ${ft.durationMin === m ? 'btn-primary' : 'btn-soft'}" ${ft.running ? 'disabled' : ''} onclick="setForestDuration(${m})">${m}m</button>
@@ -3495,34 +4039,44 @@
     }
 
     function setForestDuration(m) {
-      state.ui.forestTimer.durationMin = m;
-      state.ui.forestTimer.remainingSec = m * 60;
+      state.timers.forest = { running: false, durationMin: m, startMs: null, elapsedBeforeSec: 0, date: todayKey() };
+      persist();
       render();
     }
 
     function toggleForestTimer() {
-      state.ui.forestTimer.running = !state.ui.forestTimer.running;
+      reconcileTimers();
+      const cur = state.timers.forest || { running: false, durationMin: 25, startMs: null, elapsedBeforeSec: 0, date: todayKey() };
+      if (cur.running) {
+        const elapsed = cur.elapsedBeforeSec + (cur.startMs ? Math.max(0, (Date.now() - cur.startMs) / 1000) : 0);
+        state.timers.forest = { ...cur, running: false, startMs: null, elapsedBeforeSec: elapsed };
+      } else {
+        state.timers.forest = { ...cur, running: true, startMs: Date.now(), date: todayKey() };
+      }
+      persist();
       render();
     }
 
     function resetForestTimer() {
-      state.ui.forestTimer.running = false;
-      state.ui.forestTimer.remainingSec = state.ui.forestTimer.durationMin * 60;
+      const m = state.timers.forest?.durationMin || 25;
+      state.timers.forest = { running: false, durationMin: m, startMs: null, elapsedBeforeSec: 0, date: todayKey() };
+      persist();
       render();
     }
 
-    function completeForestTree() {
-      const m = state.ui.forestTimer.durationMin;
-      state.ui.forestTimer.running = false;
-      state.ui.forestTimer.remainingSec = m * 60;
-      state.forest.trees.push({ id: uid('tr'), date: todayKey(), minutes: m, label: 'Focus' });
+    function completeForestTree(targetDate = todayKey(), shouldRender = true) {
+      const m = state.timers.forest?.durationMin || 25;
+      state.timers.forest = { running: false, durationMin: m, startMs: null, elapsedBeforeSec: 0, date: todayKey() };
+      state.forest.trees.push({ id: uid('tr'), date: targetDate, minutes: m, label: 'Focus' });
       state.forest.xp = (state.forest.xp || 0) + 25;
       // Also feed Deep Work habit
-      const dw = state.habits.find((h) => h.id === 'h_deepwork' || h.seedKey === 'deepwork');
-      if (dw) setHabitValue(dw.id, getHabitValue(dw.id, todayKey()) + m, todayKey(), true);
+      const dw = findLinkedHabit('deepwork');
+      if (dw) setHabitValue(dw.id, getHabitValue(dw.id, targetDate) + m, targetDate, true, false);
       persist();
-      showToast(t('toasts.treeGrown'));
-      render();
+      if (shouldRender) {
+        showToast(t('toasts.treeGrown'));
+        render();
+      }
     }
 
     // SCREEN 12: BREATHE (4-4-4-4 and 4-7-8)
@@ -3557,10 +4111,8 @@
     }
 
     function renderBreathe() {
-      const b = state.ui.breathe;
-      const phases = BREATHE_MODES[b.mode];
-      const curPhase = phases[b.phaseIdx % phases.length];
-      const scale = b.running ? curPhase.scale : 1;
+      const b = getBreatheTimerState();
+      const scale = b.running ? b.curPhase.scale : 1;
 
       return `<div class="view-enter">
         <div class="page-header">
@@ -3568,21 +4120,21 @@
             <h1 class="page-title">${t('breatheTitle')}</h1>
             <p class="page-sub">${t('breatheSub')}</p>
           </div>
-          <span class="pill lavender">${t('cycles')}: ${b.cycles}</span>
+          <span class="pill lavender" data-breathe-cycles>${t('cycles')}: ${b.cycles}</span>
         </div>
 
         <div class="card">
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-bottom:10px;">
             <button class="btn btn-sm ${b.mode === 'box' ? 'btn-primary' : 'btn-soft'}" onclick="setBreatheMode('box')">${t('boxBreath')}</button>
             <button class="btn btn-sm ${b.mode === 'calm' ? 'btn-primary' : 'btn-soft'}" onclick="setBreatheMode('calm')">${t('calmBreath')}</button>
-            <button class="btn btn-sm ${b.chime ? 'btn-honey' : 'btn-soft'}" onclick="state.ui.breathe.chime=!state.ui.breathe.chime;render();">🔔 ${t('chime')}</button>
+            <button class="btn btn-sm ${b.chime ? 'btn-honey' : 'btn-soft'}" onclick="toggleBreatheChime()">🔔 ${t('chime')}</button>
           </div>
 
           <div class="breathe-stage">
             <div class="breathe-orb-wrap">
-              <div class="breathe-orb" style="transform:scale(${scale});">
-                <div class="serif" style="font-size:20px; text-align:center;">${b.running ? t(curPhase.key) : t('nav.breathe')}</div>
-                <div style="font-size:28px; font-weight:700; margin-top:2px;">${b.running ? b.secLeft : '•'}</div>
+              <div class="breathe-orb" data-breathe-orb style="transform:scale(${scale});">
+                <div class="serif" data-breathe-label style="font-size:20px; text-align:center;">${b.running ? t(b.curPhase.key) : t('nav.breathe')}</div>
+                <div data-breathe-sec style="font-size:28px; font-weight:700; margin-top:2px;">${b.running ? b.secLeft : '•'}</div>
               </div>
             </div>
             <div style="display:flex; gap:10px;">
@@ -3597,26 +4149,39 @@
     }
 
     function setBreatheMode(mode) {
-      state.ui.breathe.mode = mode;
-      state.ui.breathe.running = false;
-      state.ui.breathe.phaseIdx = 0;
-      state.ui.breathe.secLeft = BREATHE_MODES[mode][0].sec;
+      const chime = Boolean(state.timers.breathe?.chime);
+      state.timers.breathe = { running: false, mode, startMs: null, elapsedBeforeSec: 0, date: todayKey(), chime };
+      state.ui.lastBreathePhaseKey = '';
+      persist();
+      render();
+    }
+
+    function toggleBreatheChime() {
+      const cur = state.timers.breathe || { running: false, mode: 'box', startMs: null, elapsedBeforeSec: 0, date: todayKey(), chime: false };
+      state.timers.breathe = { ...cur, chime: !cur.chime };
+      persist();
       render();
     }
 
     function toggleBreathe() {
-      const b = state.ui.breathe;
-      b.running = !b.running;
-      if (b.running && b.chime) playGentleChime();
+      reconcileTimers();
+      const cur = state.timers.breathe || { running: false, mode: 'box', startMs: null, elapsedBeforeSec: 0, date: todayKey(), chime: false };
+      if (cur.running) {
+        const elapsed = cur.elapsedBeforeSec + (cur.startMs ? Math.max(0, (Date.now() - cur.startMs) / 1000) : 0);
+        state.timers.breathe = { ...cur, running: false, startMs: null, elapsedBeforeSec: elapsed };
+      } else {
+        state.timers.breathe = { ...cur, running: true, startMs: Date.now(), date: todayKey() };
+        if (cur.chime) playGentleChime();
+      }
+      persist();
       render();
     }
 
     function resetBreathe() {
-      const b = state.ui.breathe;
-      b.running = false;
-      b.phaseIdx = 0;
-      b.secLeft = BREATHE_MODES[b.mode][0].sec;
-      b.cycles = 0;
+      const cur = state.timers.breathe || { mode: 'box', chime: false };
+      state.timers.breathe = { running: false, mode: cur.mode || 'box', startMs: null, elapsedBeforeSec: 0, date: todayKey(), chime: Boolean(cur.chime) };
+      state.ui.lastBreathePhaseKey = '';
+      persist();
       render();
     }
 
@@ -3885,10 +4450,12 @@
       const rec = state.resets[wk] || { q1: '', q2: '', q3: '', top3: ['', '', ''] };
 
       let totalBlooms = 0, totalWater = 0;
+      const wh = findLinkedHabit('water');
+      const wid = wh ? wh.id : 'h_water';
       for (let i = 0; i < 7; i++) {
         const dk = addDays(tk, -i);
         totalBlooms += state.habits.filter((h) => isHabitCompleteOnDate(h, dk)).length;
-        totalWater += getHabitValue('h_water', dk);
+        totalWater += getHabitValue(wid, dk);
       }
       const focusMin = state.forest.trees
         .filter((tr) => tr.date >= addDays(tk, -6))
@@ -4055,18 +4622,10 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = BloomStorage.parseImport(reader.result);
+          const sanitized = BloomStorage.parseImport(reader.result);
           const curUi = state.ui;
-          const def = createDefaultState();
-          state = {
-            ...def,
-            ...parsed,
-            settings: { ...def.settings, ...(parsed.settings || {}) },
-            money: { ...def.money, ...(parsed.money || {}) },
-            forest: { ...def.forest, ...(parsed.forest || {}) },
-            vision: { ...def.vision, ...(parsed.vision || {}) },
-            ui: curUi
-          };
+          state = { ...sanitized, ui: curUi };
+          reconcileTimers();
           persist();
           applyThemeAndDir();
           showToast(t('toasts.imported'));
@@ -4151,53 +4710,102 @@
       settings: renderSettings
     };
 
+    function scrollHeatmapsToEnd() {
+      const isRtl = document.documentElement.dir === 'rtl';
+      const wraps = document.querySelectorAll ? document.querySelectorAll('[data-heatmap-scroll]') : [];
+      wraps.forEach((el) => {
+        const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+        el.scrollLeft = isRtl ? -maxScroll : maxScroll;
+      });
+    }
+
+    function updateLiveTimerDisplays() {
+      const nowMs = Date.now();
+      const tk = todayKey();
+      // 1. Targeted DOM update for running habit timers (no full re-render -> preserves focus/scroll)
+      if (state.ui.view === 'habits' || state.ui.view === 'today') {
+        for (const [hid, tm] of Object.entries(state.timers?.habits || {})) {
+          if (!tm || tm.date !== tk) continue;
+          const h = state.habits.find((x) => x.id === hid);
+          if (!h) continue;
+          const elapsedSec = Math.floor(getHabitTimerElapsedSec(tm, nowMs));
+          const mins = Math.floor(elapsedSec / 60);
+          const secs = String(elapsedSec % 60).padStart(2, '0');
+          const goal = Number(h.goal) || 1;
+          const pct = Math.min(100, Math.round(((elapsedSec / 60) / goal) * 100));
+          const disp = document.querySelector && document.querySelector(`[data-habit-timer-display="${hid}"]`);
+          if (disp) disp.textContent = `${mins}:${secs} / ${goal} ${h.unit || 'min'}`;
+          const bar = document.querySelector && document.querySelector(`[data-habit-bar="${hid}"]`);
+          if (bar) bar.style.width = `${pct}%`;
+          const card = document.querySelector && document.querySelector(`[data-habit-card="${hid}"]`);
+          if (card) card.style.setProperty('--fill-pct', `${pct}%`);
+        }
+      }
+
+      // 2. Focus Forest targeted update (timestamp-based)
+      if (state.timers?.forest?.running) {
+        const ft = getForestTimerState(nowMs);
+        if (ft.remainingSec <= 0) {
+          completeForestTree(ft.date, true);
+          return;
+        }
+        if (state.ui.view === 'forest') {
+          const mins = String(Math.floor(ft.remainingSec / 60)).padStart(2, '0');
+          const secs = String(ft.remainingSec % 60).padStart(2, '0');
+          const timeEl = document.querySelector && document.querySelector('[data-forest-time]');
+          if (timeEl) timeEl.textContent = `${mins}:${secs}`;
+          const treeEl = document.querySelector && document.querySelector('[data-forest-tree]');
+          if (treeEl) {
+            const progress = ft.totalSec > 0 ? Math.min(1, Math.max(0, ft.elapsedSec / ft.totalSec)) : 0;
+            treeEl.innerHTML = renderTreeStageSVG(progress);
+          }
+        }
+      }
+
+      // 3. Breathe targeted update (timestamp-based)
+      if (state.timers?.breathe?.running && state.ui.view === 'breathe') {
+        const b = getBreatheTimerState(nowMs);
+        const phaseId = `${b.cycles}:${b.phaseIdx}`;
+        if (state.ui.lastBreathePhaseKey && state.ui.lastBreathePhaseKey !== phaseId && b.chime) {
+          playGentleChime();
+        }
+        state.ui.lastBreathePhaseKey = phaseId;
+        const orb = document.querySelector && document.querySelector('[data-breathe-orb]');
+        if (orb) orb.style.transform = `scale(${b.curPhase.scale})`;
+        const lbl = document.querySelector && document.querySelector('[data-breathe-label]');
+        if (lbl) lbl.textContent = t(b.curPhase.key);
+        const secEl = document.querySelector && document.querySelector('[data-breathe-sec]');
+        if (secEl) secEl.textContent = String(b.secLeft);
+        const cycEl = document.querySelector && document.querySelector('[data-breathe-cycles]');
+        if (cycEl) cycEl.textContent = `${t('cycles')}: ${b.cycles}`;
+      }
+    }
+
     function render() {
       renderNavigation();
       const fn = VIEW_RENDERERS[state.ui.view] || renderToday;
       document.getElementById('mainContent').innerHTML = fn();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(scrollHeatmapsToEnd);
+      } else {
+        scrollHeatmapsToEnd();
+      }
     }
 
-    // 1-second live heartbeat for Habit Timers, Focus Forest, and Breathing
+    // 1-second live heartbeat: reconciles midnight & updates timer DOM nodes in place (no full re-render)
     setInterval(() => {
-      let needsRender = false;
-
-      // Active habit timers
-      const activeTimers = Object.keys(state.ui.activeHabitTimers);
-      if (activeTimers.length > 0 && (state.ui.view === 'habits' || state.ui.view === 'today')) {
-        needsRender = true;
+      if (reconcileTimers()) {
+        render();
+        return;
       }
-
-      // Focus Forest timer
-      if (state.ui.forestTimer.running) {
-        state.ui.forestTimer.remainingSec--;
-        if (state.ui.forestTimer.remainingSec <= 0) {
-          completeForestTree();
-          return;
-        }
-        if (state.ui.view === 'forest') needsRender = true;
-      }
-
-      // Breathing timer
-      if (state.ui.breathe.running) {
-        const b = state.ui.breathe;
-        b.secLeft--;
-        if (b.secLeft <= 0) {
-          const phases = BREATHE_MODES[b.mode];
-          b.phaseIdx = (b.phaseIdx + 1) % phases.length;
-          if (b.phaseIdx === 0) b.cycles++;
-          b.secLeft = phases[b.phaseIdx].sec;
-          if (b.chime) playGentleChime();
-        }
-        if (state.ui.view === 'breathe') needsRender = true;
-      }
-
-      if (needsRender) render();
+      updateLiveTimerDisplays();
     }, 1000);
 
     // Midnight rollover watcher (checks every 30s so daily views reset cleanly at 00:00)
     setInterval(() => {
       const nowKey = todayKey();
       if (nowKey !== state.ui.lastKnownDate) {
+        reconcileTimers();
         state.ui.lastKnownDate = nowKey;
         state.ui.calSelected = nowKey;
         state.ui.journalDate = nowKey;
@@ -4213,6 +4821,7 @@
     }
 
     // Boot
+    reconcileTimers();
     applyThemeAndDir();
     render();
   </script>
