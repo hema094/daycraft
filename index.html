@@ -1,0 +1,4220 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A7C59" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DayCraft" />
+  <title>DayCraft — Calm Daily Planner</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #F5F3EE;
+      --bg-soft: #ECE8E0;
+      --surface: #FFFFFF;
+      --surface-tint: #F2F0EA;
+      --border: #E0DBD1;
+      --text: #1F2623;
+      --text-muted: #5F6B64;
+      --sage: #4A7C59;
+      --sage-soft: #E3EFE6;
+      --sage-deep: #32593E;
+      --blush: #C97B4B;
+      --blush-soft: #F7EAE1;
+      --lavender: #6B7B8C;
+      --lavender-soft: #E9EEF2;
+      --honey: #C89F4D;
+      --honey-soft: #F9F2E1;
+      --sky: #5B84A6;
+      --sky-soft: #E6EFF6;
+      --clay: #A67B5B;
+      --clay-soft: #F3ECE5;
+      --shadow-sm: 0 2px 10px rgba(31, 38, 35, 0.05);
+      --shadow-md: 0 8px 26px rgba(31, 38, 35, 0.08);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --font-serif: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --sidebar-w: 84px;
+      --bottom-nav-h: 68px;
+    }
+
+    [dir="rtl"] {
+      --font-serif: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+      --font-sans: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    [data-theme="night"] {
+      --bg: #141917;
+      --bg-soft: #1B221F;
+      --surface: #212A26;
+      --surface-tint: #28332E;
+      --border: #33403A;
+      --text: #EAE7E0;
+      --text-muted: #9AA8A0;
+      --sage: #679E76;
+      --sage-soft: #223529;
+      --sage-deep: #8BC49A;
+      --blush: #D68E62;
+      --blush-soft: #382A22;
+      --lavender: #889BAD;
+      --lavender-soft: #263038;
+      --honey: #D9B262;
+      --honey-soft: #383222;
+      --sky: #7BA4C4;
+      --sky-soft: #22313D;
+      --clay: #BA9070;
+      --clay-soft: #332B24;
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.24);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.36);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2.5px solid var(--sage);
+      outline-offset: 2px;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* Desktop Left Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      inset-inline-start: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 8px;
+      gap: 4px;
+      z-index: 40;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: var(--sage-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .brand-mark:hover { transform: scale(1.06); }
+
+    .nav-btn {
+      width: 64px;
+      min-height: 52px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 500;
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+      flex-shrink: 0;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .nav-btn svg { width: 21px; height: 21px; flex-shrink: 0; }
+    .nav-btn:hover { background: var(--bg-soft); color: var(--text); }
+    .nav-btn.active {
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+      font-weight: 600;
+    }
+    .nav-btn:active { transform: scale(0.95); }
+
+    .sidebar-divider {
+      width: 36px;
+      height: 1px;
+      background: var(--border);
+      margin: 6px 0;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      margin-inline-start: var(--sidebar-w);
+      padding: 24px 28px 48px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    /* Mobile Top & Bottom Nav */
+    .mobile-topbar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 45;
+      align-items: center;
+      justify-content: space-around;
+      box-shadow: 0 -4px 18px rgba(47, 62, 52, 0.06);
+    }
+    .bottom-nav .nav-btn {
+      flex: 1;
+      width: auto;
+      min-height: 54px;
+      border-radius: 12px;
+      margin: 4px 2px;
+    }
+
+    /* More Drawer for Mobile */
+    .more-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 32, 28, 0.42);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+    .more-sheet-backdrop.open { display: flex; }
+    .more-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 26px 26px 0 0;
+      padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));
+      box-shadow: var(--shadow-md);
+      animation: slideUp 0.22s ease;
+    }
+    .more-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .more-tile {
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      min-height: 78px;
+      justify-content: center;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .more-tile.active {
+      background: var(--sage-soft);
+      border-color: var(--sage);
+      color: var(--sage-deep);
+    }
+    .more-tile:active { transform: scale(0.96); }
+    .more-tile svg { width: 22px; height: 22px; }
+
+    @media (max-width: 899px) {
+      .sidebar { display: none; }
+      .mobile-topbar { display: flex; }
+      .bottom-nav { display: flex; }
+      .main-area {
+        margin-inline-start: 0;
+        padding: 14px 14px calc(var(--bottom-nav-h) + 28px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    /* Common UI Primitives */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .page-title { font-size: 26px; line-height: 1.2; }
+    .page-sub { color: var(--text-muted); font-size: 14px; margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-soft {
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+    }
+    .pill.honey { background: var(--honey-soft); color: #9A6E24; }
+    .pill.blush { background: var(--blush-soft); color: #A65B4D; }
+    .pill.lavender { background: var(--lavender-soft); color: #675582; }
+    .pill.sky { background: var(--sky-soft); color: #436E8F; }
+    [data-theme="night"] .pill.honey { color: #F0CB85; }
+    [data-theme="night"] .pill.blush { color: #F2B5A8; }
+    [data-theme="night"] .pill.lavender { color: #D3C6E4; }
+    [data-theme="night"] .pill.sky { color: #B4D4EC; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: transform 0.14s ease, background 0.2s ease, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--sage);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--sage-deep); }
+    .btn-soft {
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-soft:hover { background: var(--bg-soft); }
+    .btn-honey {
+      background: var(--honey-soft);
+      color: #8C621C;
+      border: 1px solid color-mix(in srgb, var(--honey) 45%, transparent);
+    }
+    [data-theme="night"] .btn-honey { color: #F2CD87; }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 11px; }
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0;
+      border-radius: 12px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .btn-icon:hover { color: var(--text); background: var(--bg-soft); }
+
+    .input, .textarea, .select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--sage);
+      outline: none;
+    }
+    .textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1099px) {
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 639px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Habit Grid: 3 wide, 2 tablet, 1-2 phone */
+    .habits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1099px) {
+      .habits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .habits-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Hero Garden Card */
+    .hero-garden {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 20px;
+      background: var(--surface);
+    }
+    .hero-scene-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 7;
+      min-height: 230px;
+      max-height: 360px;
+      overflow: hidden;
+    }
+    @media (max-width: 639px) {
+      .hero-scene-wrap { aspect-ratio: 4 / 3; min-height: 240px; }
+    }
+    .hero-scene-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hero-overlay {
+      padding: 18px 22px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    /* Habit Card with Liquid Fill */
+    .habit-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s;
+    }
+    .habit-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .habit-card.bloomed { border-color: color-mix(in srgb, var(--habit-color, var(--sage)) 55%, var(--border)); }
+    .habit-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--fill-pct, 0%);
+      background: color-mix(in srgb, var(--habit-color, var(--sage)) 16%, transparent);
+      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .habit-card > *:not(.habit-liquid) { position: relative; z-index: 1; }
+    .habit-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .habit-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: color-mix(in srgb, var(--habit-color, var(--sage)) 20%, var(--bg));
+      flex-shrink: 0;
+    }
+    .habit-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .habit-progress-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      overflow: hidden;
+    }
+    .habit-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--habit-color, var(--sage));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Animations */
+    @keyframes bloomPop {
+      0% { transform: scale(0.45) translateY(8px); opacity: 0.2; }
+      65% { transform: scale(1.12) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .bloom-anim {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: bloomPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes gentleSway {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .sway {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: gentleSway 4.2s ease-in-out infinite;
+    }
+    @keyframes floatCloud {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(14px); }
+    }
+    .cloud-drift { animation: floatCloud 12s ease-in-out infinite; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+    .twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeIn 0.24s ease; }
+
+    /* 32-Week Heatmap */
+    .heatmap-wrap {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 13px);
+      grid-auto-flow: column;
+      grid-auto-columns: 13px;
+      gap: 4px;
+      width: max-content;
+    }
+    .hm-cell {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--bg-soft);
+      transition: transform 0.15s;
+    }
+    .hm-cell:hover { transform: scale(1.25); }
+    .hm-l1 { background: color-mix(in srgb, var(--sage) 28%, var(--bg-soft)); }
+    .hm-l2 { background: color-mix(in srgb, var(--sage) 55%, var(--bg-soft)); }
+    .hm-l3 { background: color-mix(in srgb, var(--sage) 80%, var(--bg-soft)); }
+    .hm-l4 { background: var(--sage-deep); }
+
+    /* Water Glass */
+    .water-glass-btn {
+      width: 200px;
+      height: 240px;
+      margin: 0 auto;
+      display: block;
+      transition: transform 0.15s ease;
+    }
+    .water-glass-btn:active { transform: scale(0.96); }
+
+    /* Breathing Circle */
+    .breathe-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      gap: 20px;
+    }
+    .breathe-orb-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .breathe-orb {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--sage-soft), var(--sage));
+      box-shadow: 0 0 0 18px color-mix(in srgb, var(--sage) 16%, transparent),
+                  0 0 0 36px color-mix(in srgb, var(--sage) 8%, transparent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      transition: transform 1s ease-in-out;
+    }
+
+    /* Calendar */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .cal-head {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 0;
+    }
+    .cal-day {
+      min-height: 76px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .cal-day:hover { background: var(--surface-tint); }
+    .cal-day.other-month { opacity: 0.42; }
+    .cal-day.today { border-color: var(--sage); background: var(--sage-soft); }
+    .cal-day.selected { box-shadow: 0 0 0 2px var(--sage); }
+    .cal-dots { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+    .cal-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 32, 28, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      animation: slideUp 0.2s ease;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 100;
+      box-shadow: var(--shadow-md);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Custom Range Slider (Sleep Moon Slider) */
+    .moon-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--lavender-soft), var(--lavender), var(--sky));
+      outline: none;
+    }
+    .moon-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--honey);
+      border: 3px solid var(--surface);
+      box-shadow: 0 3px 12px rgba(47, 62, 52, 0.22);
+      cursor: grab;
+    }
+    .moon-range::-moz-range-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--honey);
+      border: 3px solid var(--surface);
+      box-shadow: 0 3px 12px rgba(47, 62, 52, 0.22);
+      cursor: grab;
+    }
+
+    /* Book Shelf */
+    .book-card {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+    }
+    .book-spine-top {
+      height: 12px;
+      width: 100%;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .switch.on { background: var(--sage); }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      inset-inline-start: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+      transition: transform 0.2s;
+    }
+    .switch.on::after { transform: translateX(20px); }
+    [dir="rtl"] .switch.on::after { transform: translateX(-20px); }
+
+    .day-chip {
+      min-width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .day-chip.on {
+      background: var(--sage);
+      color: #fff;
+      border-color: var(--sage);
+    }
+
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+    }
+    .color-swatch.on { border-color: var(--text); transform: scale(1.1); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Slim Sidebar -->
+    <aside class="sidebar" id="desktopSidebar" aria-label="Primary navigation"></aside>
+
+    <!-- Main Wrapper -->
+    <div style="flex:1; display:flex; flex-direction:column; min-width:0;">
+      <header class="mobile-topbar" id="mobileTopbar"></header>
+      <main class="main-area" id="mainContent" tabindex="-1"></main>
+    </div>
+
+    <!-- Mobile Bottom Bar -->
+    <nav class="bottom-nav" id="mobileBottomNav" aria-label="Bottom navigation"></nav>
+  </div>
+
+  <!-- Mobile More Sheet -->
+  <div class="more-sheet-backdrop" id="moreSheetBackdrop" role="dialog" aria-modal="true" aria-label="More screens">
+    <div class="more-sheet" id="moreSheetContent"></div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. I18N (English & Arabic — full RTL support)
+       ========================================================================= */
+    const I18N = {
+      en: {
+        appName: 'DayCraft',
+        tagline: 'Calm daily planner',
+        nav: {
+          today: 'Today', habits: 'Habits', water: 'Water', sleep: 'Sleep',
+          plan: 'Plan', calendar: 'Calendar', goals: 'Goals', journal: 'Journal',
+          money: 'Money', library: 'Library', forest: 'Forest', breathe: 'Breathe',
+          balance: 'Balance', vision: 'Vision', notes: 'Notes', reset: 'Reset',
+          settings: 'Settings', more: 'More'
+        },
+        greetings: {
+          morning: 'Good morning', afternoon: 'Good afternoon',
+          evening: 'Good evening', night: 'Peaceful night'
+        },
+        inBloom: '{done} of {total} grown today',
+        streak: 'Streak',
+        days: 'days',
+        completed: 'grown',
+        todayOverview: "Today's Focus",
+        quickWater: 'Hydration',
+        quickSleep: 'Last Night Sleep',
+        quickHabits: "Today's Grove",
+        seeAll: 'See all',
+        addHabit: 'New Habit',
+        editHabit: 'Edit Habit',
+        deleteHabit: 'Delete Habit',
+        habitName: 'Habit name',
+        habitType: 'Type',
+        habitTypes: { boolean: 'Done / Not yet', counter: 'Counter (+/-)', timer: 'Timer (minutes)', pages: 'Pages goal' },
+        goalTarget: 'Daily goal',
+        unit: 'Unit',
+        stepSize: 'Step (+/-)',
+        category: 'Life area',
+        daysOfWeek: 'Days of week',
+        color: 'Accent color',
+        icon: 'Icon',
+        save: 'Save',
+        cancel: 'Cancel',
+        delete: 'Delete',
+        add: 'Add',
+        edit: 'Edit',
+        done: 'Grown',
+        notYet: 'Growing',
+        start: 'Start',
+        pause: 'Pause',
+        resetBtn: 'Reset',
+        heatmapTitle: '32-Week Growth Map',
+        heatmapSub: 'Every steady day counts — missed days never erase your past progress.',
+        less: 'Less',
+        moreLbl: 'More',
+        waterTitle: 'Water & Hydration',
+        waterSub: 'Tap the glass to sip. Resets gently at midnight.',
+        glasses: 'glasses',
+        tapToAdd: 'Tap glass to add +1',
+        goalReached: 'Hydration goal reached!',
+        sleepTitle: 'Sleep Sanctuary',
+        sleepSub: 'Drag the moon to log how many hours you slept.',
+        hours: 'hrs',
+        weeklyAvg: '7-day average',
+        sleepQuality: 'How did it feel?',
+        qualities: { restful: 'Restful', calm: 'Calm', light: 'Light', tired: 'Tired' },
+        planTitle: 'Top 3 & Day Schedule',
+        planSub: 'Three meaningful priorities, plus a calm rhythm for your day.',
+        top3Title: "Today's Top 3",
+        addPriority: 'Add a gentle priority...',
+        scheduleTitle: 'Day Schedule',
+        addBlock: 'Add time block',
+        time: 'Time',
+        title: 'Title',
+        calendarTitle: 'Calendar',
+        monthView: 'Month',
+        weekView: 'Week',
+        addEvent: 'Add Event',
+        noEvents: 'No events on this day — enjoy the open space.',
+        goalsTitle: 'Yearly Goals & Countdowns',
+        yearlyGoals: 'Yearly Goals',
+        addGoal: 'New Goal',
+        countdowns: 'Trip & Event Countdowns',
+        addCountdown: 'New Countdown',
+        daysLeft: '{n} days left',
+        todayEvent: 'Today!',
+        daysAgo: '{n} days ago',
+        journalTitle: 'Private Journal',
+        journalPrompt: 'How are you, really?',
+        journalSub: 'Stored only on your device. Private, calm, and yours.',
+        moodPrompt: 'Current weather inside',
+        moods: { radiant: 'Radiant', calm: 'Calm', okay: 'Okay', tender: 'Tender', weary: 'Weary' },
+        journalPlaceholder: 'Write freely... no rules, no judgment.',
+        saveEntry: 'Save Entry',
+        searchJournal: 'Search entries...',
+        pastEntries: 'Entries',
+        moneyTitle: 'Calm Money',
+        moneySub: 'Gentle awareness of your monthly flow.',
+        monthlyBudget: 'Monthly Budget',
+        moneyLeft: 'Left this month',
+        spent: 'Spent',
+        income: 'Income',
+        expense: 'Expense',
+        noSpendDays: 'No-spend days this month',
+        addTransaction: 'Add Entry',
+        amount: 'Amount',
+        note: 'Note',
+        markNoSpend: 'Mark today as no-spend',
+        noSpendMarked: 'Today is a no-spend day',
+        libraryTitle: 'Cozy Library',
+        librarySub: 'Logging pages here automatically blooms your Read habit.',
+        addBook: 'Add Book',
+        author: 'Author',
+        totalPages: 'Total pages',
+        pagesRead: 'Pages read',
+        logPages: '+ Log pages',
+        reading: 'Reading',
+        finished: 'Finished',
+        wishlist: 'Wishlist',
+        forestTitle: 'Focus Forest',
+        forestSub: 'Stay present while your tree grows slowly and peacefully.',
+        plantTree: 'Plant & Focus',
+        treesPlanted: 'Trees in your forest',
+        level: 'Level',
+        breatheTitle: 'Breathe',
+        breatheSub: 'Pause for a minute and let your nervous system soften.',
+        boxBreath: 'Box Breathing (4-4-4-4)',
+        calmBreath: 'Calm Breath (4-7-8)',
+        inhale: 'Inhale slowly',
+        hold: 'Hold gently',
+        exhale: 'Exhale softly',
+        rest: 'Rest',
+        cycles: 'Cycles',
+        chime: 'Soft chime',
+        balanceTitle: 'Life Balance',
+        balanceSub: 'Calculated live from your related habits (7 days) and yearly goals.',
+        areas: {
+          health: 'Health', work: 'Work', family: 'Family',
+          money: 'Money', learning: 'Learning', rest: 'Rest'
+        },
+        visionTitle: 'Vision Board',
+        visionSub: 'Your yearly theme and visual anchors.',
+        yearlyTheme: 'Yearly Theme Phrase',
+        addVision: 'Add Vision Card',
+        caption: 'Caption',
+        uploadPhoto: 'Upload local image',
+        orBuiltIn: 'Or choose built-in cozy artwork',
+        notesTitle: 'Notes',
+        notesSub: 'Capture stray thoughts, lists, and quiet ideas.',
+        addNote: 'New Note',
+        searchNotes: 'Search notes...',
+        resetTitle: 'Sunday Reset',
+        resetSub: 'A gentle weekly check-in to celebrate, release, and prepare.',
+        weeklySummary: 'Your Past 7 Days',
+        reflections: 'Gentle Reflections',
+        q1: 'What made you smile this week?',
+        q2: 'What felt heavy that you can set down?',
+        q3: 'What are you grateful for right now?',
+        nextWeekTop3: "Next Week's Top 3",
+        settingsTitle: 'Settings & Data',
+        settingsSub: 'Everything stays on your device. No account, no tracking.',
+        yourName: 'Your Name',
+        language: 'Language',
+        currency: 'Currency',
+        weekStart: 'Week starts on',
+        nightMode: 'Night Mode',
+        dataBackup: 'Backup & Move Devices',
+        exportData: 'Export JSON Backup',
+        importData: 'Import JSON Backup',
+        resetAll: 'Reset All Data',
+        resetWarn: 'This will restore DayCraft to fresh starter data. Consider exporting a backup first.',
+        confirmReset: 'Yes, reset DayCraft',
+        dayNamesShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        dayNamesFull: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        sceneTime: { auto: 'Auto', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
+        toasts: {
+          saved: 'Saved',
+          bloomed: 'New growth added to your grove!',
+          exported: 'Backup JSON downloaded',
+          imported: 'Data restored successfully!',
+          importErr: 'Could not read that backup file.',
+          treeGrown: 'A new tree joined your forest! +25 XP',
+          resetDone: 'DayCraft has been reset.'
+        },
+        seedHabits: {
+          water: 'Drink water', gym: 'Gym', sleep: 'Sleep', meditation: 'Meditation',
+          read: 'Read', deepwork: 'Deep work', nospend: 'No-spend day',
+          family: 'Call family', steps: 'Steps', journal: 'Journaling'
+        }
+      },
+      ar: {
+        appName: 'داي كرافت',
+        tagline: 'مخطط يومي هادئ',
+        nav: {
+          today: 'اليوم', habits: 'العادات', water: 'الماء', sleep: 'النوم',
+          plan: 'الخطة', calendar: 'التقويم', goals: 'الأهداف', journal: 'اليوميات',
+          money: 'الميزانية', library: 'المكتبة', forest: 'الغابة', breathe: 'تنفس',
+          balance: 'التوازن', vision: 'الرؤية', notes: 'ملاحظات', reset: 'المراجعة',
+          settings: 'الإعدادات', more: 'المزيد'
+        },
+        greetings: {
+          morning: 'صباح الخير', afternoon: 'مساء النور',
+          evening: 'مساء الخير', night: 'ليلة هادئة'
+        },
+        inBloom: '{done} من {total} مكتملة اليوم',
+        streak: 'الاستمرارية',
+        days: 'أيام',
+        completed: 'مكتمل',
+        todayOverview: 'تركيز اليوم',
+        quickWater: 'شرب الماء',
+        quickSleep: 'نوم الليلة الماضية',
+        quickHabits: 'واحة اليوم',
+        seeAll: 'عرض الكل',
+        addHabit: 'عادة جديدة',
+        editHabit: 'تعديل العادة',
+        deleteHabit: 'حذف العادة',
+        habitName: 'اسم العادة',
+        habitType: 'النوع',
+        habitTypes: { boolean: 'تم / لم يتم بعد', counter: 'عداد (+/-)', timer: 'مؤقت (دقائق)', pages: 'هدف صفحات' },
+        goalTarget: 'الهدف اليومي',
+        unit: 'الوحدة',
+        stepSize: 'مقدار الزيادة',
+        category: 'مجال الحياة',
+        daysOfWeek: 'أيام الأسبوع',
+        color: 'اللون',
+        icon: 'الأيقونة',
+        save: 'حفظ',
+        cancel: 'إلغاء',
+        delete: 'حذف',
+        add: 'إضافة',
+        edit: 'تعديل',
+        done: 'مكتمل',
+        notYet: 'قيد النمو',
+        start: 'ابدأ',
+        pause: 'إيقاف',
+        resetBtn: 'إعادة',
+        heatmapTitle: 'خريطة التقدم (32 أسبوعاً)',
+        heatmapSub: 'كل خطوة هادئة لها قيمة — الأيام الفائتة لا تمحو تقدمك السابق أبداً.',
+        less: 'أقل',
+        moreLbl: 'أكثر',
+        waterTitle: 'الماء والترطيب',
+        waterSub: 'اضغط على الكوب لإضافة رشفة. يتجدد بهدوء عند منتصف الليل.',
+        glasses: 'أكواب',
+        tapToAdd: 'اضغط على الكوب لإضافة +1',
+        goalReached: 'أحسنت! وصلت لهدف الماء اليوم',
+        sleepTitle: 'واحة النوم',
+        sleepSub: 'اسحب القمر لتسجيل ساعات نومك.',
+        hours: 'ساعة',
+        weeklyAvg: 'متوسط 7 أيام',
+        sleepQuality: 'كيف كان نومك؟',
+        qualities: { restful: 'مريح', calm: 'هادئ', light: 'خفيف', tired: 'متعب' },
+        planTitle: 'أهم 3 مهام والجدول',
+        planSub: 'ثلاث أولويات مهمة، وإيقاع هادئ ليومك.',
+        top3Title: 'أهم 3 مهام اليوم',
+        addPriority: 'أضف أولوية هادئة...',
+        scheduleTitle: 'جدول اليوم',
+        addBlock: 'إضافة موعد',
+        time: 'الوقت',
+        title: 'العنوان',
+        calendarTitle: 'التقويم',
+        monthView: 'شهري',
+        weekView: 'أسبوعي',
+        addEvent: 'إضافة حدث',
+        noEvents: 'لا توجد أحداث في هذا اليوم — استمتع بالمساحة الهادئة.',
+        goalsTitle: 'أهداف السنة والعد التنازلي',
+        yearlyGoals: 'أهداف السنة',
+        addGoal: 'هدف جديد',
+        countdowns: 'العد التنازلي للرحلات والأحداث',
+        addCountdown: 'عد تنازلي جديد',
+        daysLeft: 'متبقي {n} يوم',
+        todayEvent: 'اليوم!',
+        daysAgo: 'منذ {n} يوم',
+        journalTitle: 'يومياتك الخاصة',
+        journalPrompt: 'كيف حالك حقاً؟',
+        journalSub: 'محفوظة على جهازك فقط. خاصة وهادئة ولك وحدك.',
+        moodPrompt: 'طقس مشاعرك الآن',
+        moods: { radiant: 'مشرق', calm: 'هادئ', okay: 'لا بأس', tender: 'حساس', weary: 'مرهق' },
+        journalPlaceholder: 'اكتب بحرية... بلا قيود وبلا أحكام.',
+        saveEntry: 'حفظ التدوينة',
+        searchJournal: 'ابحث في اليوميات...',
+        pastEntries: 'التدوينات',
+        moneyTitle: 'الميزانية الهادئة',
+        moneySub: 'وعي لطيف بتدفق مصاريفك الشهرية.',
+        monthlyBudget: 'الميزانية الشهرية',
+        moneyLeft: 'المتبقي هذا الشهر',
+        spent: 'المصروف',
+        income: 'دخل',
+        expense: 'مصروف',
+        noSpendDays: 'أيام بلا إنفاق هذا الشهر',
+        addTransaction: 'إضافة عملية',
+        amount: 'المبلغ',
+        note: 'ملاحظة',
+        markNoSpend: 'تسجيل اليوم بلا إنفاق',
+        noSpendMarked: 'اليوم مسجل بلا إنفاق',
+        libraryTitle: 'المكتبة الدافئة',
+        librarySub: 'تسجيل الصفحات هنا يروي عادة القراءة تلقائياً.',
+        addBook: 'إضافة كتاب',
+        author: 'المؤلف',
+        totalPages: 'إجمالي الصفحات',
+        pagesRead: 'الصفحات المقروءة',
+        logPages: '+ تسجيل صفحات',
+        reading: 'أقرأه الآن',
+        finished: 'مكتمل',
+        wishlist: 'قائمة القراءة',
+        forestTitle: 'غابة التركيز',
+        forestSub: 'ابقَ حاضراً بينما تنمو شجرتك بسلام.',
+        plantTree: 'ازرع وركّز',
+        treesPlanted: 'أشجار في غابتك',
+        level: 'المستوى',
+        breatheTitle: 'تنفس',
+        breatheSub: 'توقف لدقيقة ودع أنفاسك تهدأ.',
+        boxBreath: 'تنفس الصندوق (4-4-4-4)',
+        calmBreath: 'تنفس الهدوء (4-7-8)',
+        inhale: 'شهيق بطيء',
+        hold: 'احبس النفس بلطف',
+        exhale: 'زفير ناعم',
+        rest: 'استرخِ',
+        cycles: 'دورات',
+        chime: 'نغمة هادئة',
+        balanceTitle: 'توازن الحياة',
+        balanceSub: 'يُحسب تلقائياً من عاداتك (آخر 7 أيام) وأهدافك السنوية.',
+        areas: {
+          health: 'الصحة', work: 'العمل', family: 'العائلة',
+          money: 'المال', learning: 'التعلم', rest: 'الراحة'
+        },
+        visionTitle: 'لوحة الرؤية',
+        visionSub: 'شعار سنتك وصورك الملهمة.',
+        yearlyTheme: 'عبارة السنة',
+        addVision: 'إضافة بطاقة رؤية',
+        caption: 'الوصف',
+        uploadPhoto: 'رفع صورة من جهازك',
+        orBuiltIn: 'أو اختر رسمة هادئة جاهزة',
+        notesTitle: 'الملاحظات',
+        notesSub: 'احفظ أفكارك وقوائمك وخواطرك السريعة.',
+        addNote: 'ملاحظة جديدة',
+        searchNotes: 'ابحث في الملاحظات...',
+        resetTitle: 'مراجعة الأحد الهادئة',
+        resetSub: 'وقفة أسبوعية لطيفة للاحتفاء والتخفف والاستعداد.',
+        weeklySummary: 'ملخص آخر 7 أيام',
+        reflections: 'أسئلة تأمل لطيفة',
+        q1: 'ما الذي جعلك تبتسم هذا الأسبوع؟',
+        q2: 'ما الذي شعرت بثقله ويمكنك تركه الآن؟',
+        q3: 'ما الذي تشعر بالامتنان له في هذه اللحظة؟',
+        nextWeekTop3: 'أهم 3 أولويات للأسبوع القادم',
+        settingsTitle: 'الإعدادات والبيانات',
+        settingsSub: 'كل شيء يبقى على جهازك. بلا حساب وبلا تتبع.',
+        yourName: 'اسمك',
+        language: 'اللغة',
+        currency: 'العملة',
+        weekStart: 'بداية الأسبوع',
+        nightMode: 'الوضع الليلي',
+        dataBackup: 'النسخ الاحتياطي ونقل البيانات',
+        exportData: 'تصدير نسخة JSON',
+        importData: 'استيراد نسخة JSON',
+        resetAll: 'إعادة ضبط كل البيانات',
+        resetWarn: 'سيعيد هذا التطبيق لبيانات البداية. يُفضل تصدير نسخة احتياطية أولاً.',
+        confirmReset: 'نعم، أعد الضبط',
+        dayNamesShort: ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'],
+        dayNamesFull: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+        months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+        sceneTime: { auto: 'تلقائي', morning: 'صباح', afternoon: 'ظهيرة', evening: 'غروب', night: 'ليل' },
+        toasts: {
+          saved: 'تم الحفظ',
+          bloomed: 'خطوة جديدة نمت في واحتك!',
+          exported: 'تم تنزيل ملف النسخة الاحتياطية',
+          imported: 'تمت استعادة بياناتك بنجاح!',
+          importErr: 'تعذر قراءة ملف النسخة الاحتياطية.',
+          treeGrown: 'نمت شجرة جديدة في غابتك! +25 نقطة',
+          resetDone: 'تمت إعادة ضبط داي كرافت.'
+        },
+        seedHabits: {
+          water: 'شرب الماء', gym: 'الرياضة', sleep: 'النوم', meditation: 'التأمل',
+          read: 'القراءة', deepwork: 'العمل العميق', nospend: 'يوم بلا إنفاق',
+          family: 'الاتصال بالعائلة', steps: 'المشي', journal: 'كتابة اليوميات'
+        }
+      }
+    };
+
+    /* =========================================================================
+       2. INLINE SVG ICONS & ARTWORK (100% custom, zero external assets)
+       ========================================================================= */
+    const NAV_ICONS = {
+      today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" opacity=".25"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+      habits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C7 13 4 9.5 4 5c4.5 0 8 3 8 8Z"/><path d="M12 13c5 0 8-3.5 8-8-4.5 0-8 3-8 8Z"/></svg>',
+      water: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+      sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+      plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>',
+      calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
+      goals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+      journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>',
+      money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+      library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h2v16H4zM10 19V3h4v16h-4zM16 19V6l4-1v14h-4z"/></svg>',
+      forest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M12 3 6 12h4l-3 5h10l-3-5h4L12 3z"/></svg>',
+      breathe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" opacity=".55"/></svg>',
+      balance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 7 19 17 12 22 5 17 5 7 12 2"/><circle cx="12" cy="12" r="2"/></svg>',
+      vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>',
+      notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+      reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="5"/></svg>',
+      settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>'
+    };
+
+    const PASTEL_PALETTE = [
+      '#4A7C59', '#5B84A6', '#C89F4D', '#C97B4B', '#4E8A8B', '#6E8B63', '#6B7B8C', '#A67B5B'
+    ];
+
+    const HABIT_ICONS = ['💧', '🏋️', '🌙', '🧘', '📖', '🎯', '💰', '🤝', '🚶', '✍️', '☕', '☀️', '🌲', '🎧', '🥗', '⚡'];
+
+    function renderSproutOrFlowerSVG(bloomed, color, variant = 0, size = 34) {
+      if (!bloomed) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" class="sway" aria-hidden="true">
+          <path d="M20 35 Q19 25 20 19" stroke="#5A7D65" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+          <path d="M20 25 Q13 23 11 16 Q17 16 20 22" fill="#84AD8E"/>
+          <path d="M20 23 Q27 21 29 14 Q23 14 20 20" fill="#5A8766"/>
+          <ellipse cx="20" cy="36" rx="7" ry="2" fill="#B5AA9A" opacity="0.45"/>
+        </svg>`;
+      }
+      const c = color || '#4A7C59';
+      const shapes = [
+        // Pine tree
+        `<g transform="translate(20,20)">
+          <rect x="-2" y="8" width="4" height="8" rx="1.5" fill="#7D6249"/>
+          <polygon points="0,-14 -9,-2 9,-2" fill="${c}"/>
+          <polygon points="0,-8 -11,4 11,4" fill="${c}" opacity=".9"/>
+          <polygon points="0,-2 -12,10 12,10" fill="${c}" opacity=".82"/>
+        </g>`,
+        // Botanical oak/cypress tree
+        `<g transform="translate(20,20)">
+          <rect x="-2" y="6" width="4" height="10" rx="1.5" fill="#7D6249"/>
+          <ellipse cx="0" cy="-3" rx="8" ry="11" fill="${c}"/>
+          <ellipse cx="0" cy="-6" rx="5" ry="7" fill="#FFFFFF" opacity=".14"/>
+        </g>`,
+        // Olive / Laurel sprig
+        `<g transform="translate(20,20)">
+          <path d="M0 15 Q-1 2 0 -12" stroke="#4A7C59" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <ellipse cx="-6" cy="-5" rx="5" ry="2.6" transform="rotate(-28 -6 -5)" fill="${c}"/>
+          <ellipse cx="6" cy="-5" rx="5" ry="2.6" transform="rotate(28 6 -5)" fill="${c}"/>
+          <ellipse cx="-6" cy="2" rx="5.5" ry="2.8" transform="rotate(-24 -6 2)" fill="${c}" opacity=".9"/>
+          <ellipse cx="6" cy="2" rx="5.5" ry="2.8" transform="rotate(24 6 2)" fill="${c}" opacity=".9"/>
+          <circle cx="0" cy="-12" r="2.6" fill="#C89F4D"/>
+        </g>`,
+        // Sunlit canopy tree
+        `<g transform="translate(20,20)">
+          <rect x="-2" y="7" width="4" height="9" rx="1.5" fill="#7D6249"/>
+          <circle cx="0" cy="-3" r="8.5" fill="${c}"/>
+          <circle cx="-6" cy="2" r="6" fill="${c}" opacity=".9"/>
+          <circle cx="6" cy="2" r="6" fill="${c}" opacity=".9"/>
+        </g>`
+      ];
+      return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" class="bloom-anim" aria-hidden="true">
+        ${shapes[variant % shapes.length]}
+      </svg>`;
+    }
+
+    function getTimeOfDay() {
+      if (state.ui.sceneOverride && state.ui.sceneOverride !== 'auto') return state.ui.sceneOverride;
+      const h = new Date().getHours();
+      if (h >= 5 && h < 12) return 'morning';
+      if (h >= 12 && h < 17) return 'afternoon';
+      if (h >= 17 && h < 20) return 'evening';
+      return 'night';
+    }
+
+    function renderHeroGardenSVG(todayHabits) {
+      const tod = getTimeOfDay();
+      const palettes = {
+        morning: {
+          skyTop: '#E9DFCF', skyBot: '#F7F3EA',
+          hillBack: '#B8CBB9', hillMid: '#8FAD93', hillFront: '#5D8567',
+          cottageWall: '#EFEAE0', cottageRoof: '#52615A', winGlow: '#F0CF85',
+          tree1: '#426D4F', tree2: '#32563D', cloud: '#FFFFFF'
+        },
+        afternoon: {
+          skyTop: '#C9DCEB', skyBot: '#EDF3F7',
+          hillBack: '#AFC6B5', hillMid: '#82A68C', hillFront: '#4E7A5C',
+          cottageWall: '#F4F1EA', cottageRoof: '#495852', winGlow: '#DFECF4',
+          tree1: '#3D694B', tree2: '#2D5239', cloud: '#FFFFFF'
+        },
+        evening: {
+          skyTop: '#6B7D92', skyBot: '#DFB694',
+          hillBack: '#7A8E82', hillMid: '#587463', hillFront: '#3C5947',
+          cottageWall: '#E8DFD1', cottageRoof: '#444E4A', winGlow: '#F6CC78',
+          tree1: '#33523D', tree2: '#263F2E', cloud: '#F2DAC6'
+        },
+        night: {
+          skyTop: '#141D26', skyBot: '#243442',
+          hillBack: '#21312B', hillMid: '#1B2924', hillFront: '#15221D',
+          cottageWall: '#313B38', cottageRoof: '#222A28', winGlow: '#F2CC7B',
+          tree1: '#1C3027', tree2: '#14241D', cloud: '#3C4D5E'
+        }
+      };
+      const p = palettes[tod];
+
+      // Celestial body
+      let celestial = '';
+      if (tod === 'night') {
+        celestial = `
+          <g class="twinkle" fill="#F8ECC4">
+            <circle cx="95" cy="46" r="2"/><circle cx="170" cy="30" r="1.5"/>
+            <circle cx="265" cy="52" r="1.8"/><circle cx="380" cy="28" r="1.7"/>
+            <circle cx="490" cy="48" r="2.1"/><circle cx="620" cy="32" r="1.6"/>
+            <circle cx="710" cy="56" r="2"/>
+          </g>
+          <path d="M655 50 A26 26 0 1 0 686 84 A20 20 0 1 1 655 50 Z" fill="#F2DC9B"/>
+        `;
+      } else {
+        const sunY = tod === 'morning' ? 112 : tod === 'afternoon' ? 68 : 136;
+        const sunX = tod === 'morning' ? 155 : tod === 'afternoon' ? 420 : 645;
+        const sunColor = tod === 'evening' ? '#DF9B6D' : '#EED184';
+        celestial = `
+          <circle cx="${sunX}" cy="${sunY}" r="48" fill="${sunColor}" opacity="0.22"/>
+          <circle cx="${sunX}" cy="${sunY}" r="30" fill="${sunColor}"/>
+        `;
+      }
+
+      // Saplings & grown evergreens/botanicals along the foreground grove
+      const count = Math.max(todayHabits.length, 1);
+      const gardenItems = todayHabits.map((h, idx) => {
+        const x = 68 + (idx * (664 / Math.max(count - 1, 1))) * (count === 1 ? 0.5 : 1);
+        const y = 272 + (idx % 2 === 0 ? 5 : -5);
+        const bloomed = isHabitCompleteOnDate(h, todayKey());
+        const c = h.color || '#4A7C59';
+        if (!bloomed) {
+          return `<g transform="translate(${x.toFixed(1)}, ${y})" class="sway" style="cursor:pointer" onclick="quickToggleHabit('${h.id}')">
+            <title>${escapeHtml(h.name)} (${t('notYet')})</title>
+            <path d="M0 0 Q-1 -11 0 -18" stroke="#365A41" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+            <path d="M0 -10 Q-9 -13 -11 -20 Q-3 -20 0 -13" fill="#89B393"/>
+            <path d="M0 -12 Q9 -15 11 -22 Q3 -22 0 -15" fill="#639270"/>
+          </g>`;
+        }
+        const treeStyle = idx % 2 === 0
+          ? `<rect x="-2.5" y="-12" width="5" height="13" rx="2" fill="#6E5540"/>
+             <polygon points="0,-46 -14,-24 14,-24" fill="${c}"/>
+             <polygon points="0,-35 -17,-14 17,-14" fill="${c}" opacity="0.92"/>
+             <polygon points="0,-24 -19,-7 19,-7" fill="${c}" opacity="0.84"/>`
+          : `<rect x="-2.5" y="-14" width="5" height="15" rx="2" fill="#6E5540"/>
+             <circle cx="0" cy="-26" r="14" fill="${c}"/>
+             <circle cx="-9" cy="-19" r="9.5" fill="${c}" opacity="0.9"/>
+             <circle cx="9" cy="-19" r="9.5" fill="${c}" opacity="0.9"/>
+             <circle cx="0" cy="-31" r="6" fill="#FFFFFF" opacity="0.12"/>`;
+        return `<g transform="translate(${x.toFixed(1)}, ${y})" class="bloom-anim" style="cursor:pointer" onclick="quickToggleHabit('${h.id}')">
+          <title>${escapeHtml(h.name)} (${t('done')})</title>
+          ${treeStyle}
+        </g>`;
+      }).join('');
+
+      return `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="DayCraft landscape">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${p.skyTop}"/>
+            <stop offset="100%" stop-color="${p.skyBot}"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="320" fill="url(#skyGrad)"/>
+        ${celestial}
+
+        <!-- Clouds -->
+        <g class="cloud-drift" fill="${p.cloud}" opacity="${tod === 'night' ? '0.28' : '0.75'}">
+          <path d="M120 82 Q132 66 152 70 Q168 56 188 70 Q204 70 208 82 Z"/>
+          <path d="M510 74 Q524 58 546 64 Q564 48 586 64 Q604 64 608 74 Z"/>
+        </g>
+
+        <!-- Distant Mountain Ridges -->
+        <path d="M0 218 L145 148 L295 202 L475 138 L660 198 L800 162 L800 320 L0 320 Z" fill="${p.hillBack}"/>
+        <path d="M0 242 Q240 192 520 222 T800 208 L800 320 L0 320 Z" fill="${p.hillMid}"/>
+
+        <!-- Modern Timber Cabin -->
+        <g transform="translate(555, 138)">
+          <rect x="74" y="-6" width="12" height="26" rx="2" fill="${p.cottageRoof}"/>
+          <circle cx="82" cy="-14" r="5" fill="${p.cloud}" opacity="0.45"/>
+          <rect x="14" y="28" width="86" height="56" rx="4" fill="${p.cottageWall}"/>
+          <path d="M2 34 L57 -2 L112 34 Z" fill="${p.cottageRoof}"/>
+          <rect x="47" y="52" width="20" height="32" rx="3" fill="#7D6249"/>
+          <rect x="22" y="44" width="18" height="16" rx="2" fill="${p.winGlow}" stroke="#8E877B" stroke-width="1.4"/>
+          <rect x="74" y="44" width="18" height="16" rx="2" fill="${p.winGlow}" stroke="#8E877B" stroke-width="1.4"/>
+        </g>
+
+        <!-- Pines -->
+        <g transform="translate(86, 138)">
+          <rect x="20" y="54" width="7" height="26" rx="3" fill="#6E5540"/>
+          <polygon points="23.5,8 4,44 43,44" fill="${p.tree1}"/>
+          <polygon points="23.5,24 0,60 47,60" fill="${p.tree2}"/>
+        </g>
+        <g transform="translate(704, 146)">
+          <rect x="18" y="48" width="6" height="22" rx="2.5" fill="#6E5540"/>
+          <polygon points="21,8 5,38 37,38" fill="${p.tree1}"/>
+          <polygon points="21,22 2,52 40,52" fill="${p.tree2}"/>
+        </g>
+
+        <!-- Foreground Grove -->
+        <path d="M0 260 Q210 234 430 254 T800 246 L800 320 L0 320 Z" fill="${p.hillFront}"/>
+        <path d="M0 296 Q240 282 500 294 T800 288 L800 320 L0 320 Z" fill="#2A4D36" opacity="0.32"/>
+
+        <!-- Planted Habit Trees & Saplings -->
+        ${gardenItems}
+      </svg>`;
+    }
+
+    function renderTreeStageSVG(progress) {
+      // progress: 0..1
+      const stage = progress >= 1 ? 4 : progress >= 0.7 ? 3 : progress >= 0.4 ? 2 : progress >= 0.15 ? 1 : 0;
+      return `<svg viewBox="0 0 180 180" width="170" height="170" aria-hidden="true">
+        <ellipse cx="90" cy="156" rx="56" ry="12" fill="var(--sage-soft)"/>
+        ${stage === 0 ? `
+          <ellipse cx="90" cy="150" rx="10" ry="7" fill="#A68263"/>
+          <path d="M90 144 Q91 136 96 132" stroke="#7CA982" stroke-width="3" fill="none" stroke-linecap="round"/>
+        ` : ''}
+        ${stage === 1 ? `
+          <path d="M90 154 Q88 134 90 118" stroke="#789E7A" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M90 132 Q72 126 68 112 Q82 114 90 126" fill="#9AC4A0"/>
+          <path d="M90 128 Q108 122 112 108 Q98 110 90 122" fill="#7CA982"/>
+        ` : ''}
+        ${stage === 2 ? `
+          <rect x="85" y="102" width="10" height="52" rx="5" fill="#947458"/>
+          <circle cx="90" cy="92" r="28" fill="#8BB991"/>
+          <circle cx="72" cy="100" r="18" fill="#7CA982"/>
+          <circle cx="108" cy="100" r="18" fill="#7CA982"/>
+        ` : ''}
+        ${stage === 3 ? `
+          <rect x="83" y="90" width="14" height="65" rx="6" fill="#8C6D53"/>
+          <circle cx="90" cy="76" r="36" fill="#7CA982"/>
+          <circle cx="64" cy="88" r="24" fill="#6C9B74"/>
+          <circle cx="116" cy="88" r="24" fill="#6C9B74"/>
+          <circle cx="90" cy="52" r="24" fill="#96C29C"/>
+        ` : ''}
+        ${stage === 4 ? `
+          <rect x="82" y="88" width="16" height="68" rx="7" fill="#84654C"/>
+          <circle cx="90" cy="72" r="40" fill="#7CA982"/>
+          <circle cx="60" cy="86" r="27" fill="#689670"/>
+          <circle cx="120" cy="86" r="27" fill="#689670"/>
+          <circle cx="90" cy="46" r="27" fill="#94C09A"/>
+          <circle cx="72" cy="64" r="5" fill="#C89F4D"/>
+          <circle cx="108" cy="60" r="5" fill="#9BC2A3"/>
+          <circle cx="92" cy="42" r="4.5" fill="#C89F4D"/>
+          <circle cx="60" cy="84" r="4.5" fill="#9BC2A3"/>
+          <circle cx="118" cy="82" r="5" fill="#C89F4D"/>
+        ` : ''}
+      </svg>`;
+    }
+
+    const VISION_ARTWORKS = {
+      sunrise: {
+        label: 'Sunrise Hills',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#FCE6D4"/><circle cx="150" cy="96" r="38" fill="#F8CF8B"/><path d="M0 135 Q80 95 160 125 T300 115 L300 180 L0 180 Z" fill="#A9CBB0"/><path d="M0 155 Q110 125 220 148 T300 142 L300 180 L0 180 Z" fill="#7CA982"/></svg>`
+      },
+      cottage: {
+        label: 'Cozy Home',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#E9F2F7"/><path d="M0 140 Q150 115 300 140 L300 180 L0 180 Z" fill="#9AC4A0"/><rect x="108" y="88" width="84" height="58" rx="6" fill="#FFF9F0"/><path d="M96 94 L150 52 L204 94 Z" fill="#DC9483"/><rect x="140" y="112" width="20" height="34" rx="8" fill="#B5896A"/><rect x="118" y="102" width="14" height="14" rx="3" fill="#F8DE9C"/><rect x="168" y="102" width="14" height="14" rx="3" fill="#F8DE9C"/></svg>`
+      },
+      reading: {
+        label: 'Reading Nook',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#F4EDE4"/><rect x="55" y="128" width="190" height="14" rx="7" fill="#D4A373"/><rect x="75" y="78" width="26" height="50" rx="4" fill="#7CA982"/><rect x="105" y="88" width="24" height="40" rx="4" fill="#E8A598"/><rect x="133" y="72" width="28" height="56" rx="4" fill="#B8A9C9"/><circle cx="205" cy="112" r="18" fill="#FAF7F2" stroke="#D4A373" stroke-width="3"/><path d="M222 106 Q234 112 222 118" fill="none" stroke="#D4A373" stroke-width="3"/></svg>`
+      },
+      ocean: {
+        label: 'Calm Sea',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#DCECF6"/><circle cx="220" cy="52" r="24" fill="#F7DC96"/><path d="M0 112 Q75 96 150 112 T300 112 L300 180 L0 180 Z" fill="#94BBD9"/><path d="M0 138 Q75 124 150 138 T300 138 L300 180 L0 180 Z" fill="#7CA7C9"/></svg>`
+      },
+      meadow: {
+        label: 'Flower Meadow',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#FBF3E8"/><path d="M0 120 Q150 96 300 122 L300 180 L0 180 Z" fill="#A5C9A9"/><circle cx="75" cy="128" r="12" fill="#E8A598"/><circle cx="75" cy="128" r="4" fill="#F7D78A"/><circle cx="150" cy="118" r="14" fill="#B8A9C9"/><circle cx="150" cy="118" r="5" fill="#F7D78A"/><circle cx="225" cy="130" r="12" fill="#F0C987"/><circle cx="225" cy="130" r="4" fill="#FFF"/></svg>`
+      },
+      stars: {
+        label: 'Starry Rest',
+        svg: `<svg viewBox="0 0 300 180"><rect width="300" height="180" fill="#2A384C"/><path d="M208 42 A24 24 0 1 0 236 74 A18 18 0 1 1 208 42 Z" fill="#FBE5A2"/><circle cx="65" cy="48" r="2.5" fill="#FFF3CE"/><circle cx="120" cy="36" r="2" fill="#FFF3CE"/><circle cx="165" cy="64" r="2.2" fill="#FFF3CE"/><path d="M0 140 Q150 118 300 138 L300 180 L0 180 Z" fill="#3B5149"/></svg>`
+      }
+    };
+
+    /* =========================================================================
+       3. DATE & STREAK UTILITIES (local timezone safe, midnight-ready)
+       ========================================================================= */
+    function toDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function todayKey() {
+      return toDateKey(new Date());
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateKey, delta) {
+      const d = parseDateKey(dateKey);
+      d.setDate(d.getDate() + delta);
+      return toDateKey(d);
+    }
+
+    function formatDisplayDate(dateKey) {
+      const d = parseDateKey(dateKey);
+      const lang = state.settings.lang;
+      const dayName = I18N[lang].dayNamesFull[d.getDay()];
+      const monthName = I18N[lang].months[d.getMonth()];
+      return lang === 'ar'
+        ? `${dayName}، ${d.getDate()} ${monthName} ${d.getFullYear()}`
+        : `${dayName}, ${monthName} ${d.getDate()}, ${d.getFullYear()}`;
+    }
+
+    function weekStartNum() {
+      // 6 = Saturday, 0 = Sunday, 1 = Monday
+      return state.settings.weekStart ?? 6;
+    }
+
+    function getWeekKey(dateKey = todayKey()) {
+      const d = parseDateKey(dateKey);
+      const start = weekStartNum();
+      const diff = (d.getDay() - start + 7) % 7;
+      d.setDate(d.getDate() - diff);
+      return toDateKey(d);
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function t(path, vars = {}) {
+      const parts = path.split('.');
+      let cur = I18N[state.settings.lang] || I18N.en;
+      for (const p of parts) {
+        cur = cur?.[p];
+      }
+      if (typeof cur !== 'string') return path;
+      return cur.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{${k}}`));
+    }
+
+    function formatMoney(val) {
+      const cur = state.settings.currency || 'EGP';
+      const num = Number(val || 0);
+      return `${num.toLocaleString(state.settings.lang === 'ar' ? 'ar-EG' : 'en-US')} ${cur}`;
+    }
+
+    /* =========================================================================
+       4. STORAGE LAYER (Local-first, structured for future Cloud Sync)
+       ========================================================================= */
+    const STORAGE_KEY = 'groveday_v1';
+    const LEGACY_STORAGE_KEY = 'bloomday_v1';
+
+    function createDefaultState() {
+      const today = todayKey();
+      const now = new Date().toISOString();
+      const curMonth = today.slice(0, 7);
+      const allDays = [0, 1, 2, 3, 4, 5, 6];
+      return {
+        schemaVersion: 1,
+        updatedAt: now,
+        settings: {
+          name: 'Friend',
+          lang: 'en',
+          currency: 'EGP',
+          weekStart: 6, // Saturday
+          nightMode: false
+        },
+        habits: [
+          { id: 'h_water', seedKey: 'water', name: 'Drink water', icon: '💧', color: '#5B84A6', type: 'counter', goal: 8, step: 1, unit: 'glasses', category: 'health', days: allDays, updatedAt: now },
+          { id: 'h_gym', seedKey: 'gym', name: 'Gym', icon: '🏋️', color: '#4A7C59', type: 'timer', goal: 45, step: 5, unit: 'min', category: 'health', days: [6, 1, 3, 4], updatedAt: now },
+          { id: 'h_sleep', seedKey: 'sleep', name: 'Sleep', icon: '🌙', color: '#6B7B8C', type: 'counter', goal: 8, step: 0.5, unit: 'hrs', category: 'rest', days: allDays, updatedAt: now },
+          { id: 'h_meditation', seedKey: 'meditation', name: 'Meditation', icon: '🧘', color: '#4E8A8B', type: 'timer', goal: 10, step: 5, unit: 'min', category: 'rest', days: allDays, updatedAt: now },
+          { id: 'h_read', seedKey: 'read', name: 'Read', icon: '📖', color: '#A67B5B', type: 'pages', goal: 20, step: 2, unit: 'pages', category: 'learning', days: allDays, updatedAt: now },
+          { id: 'h_deepwork', seedKey: 'deepwork', name: 'Deep work', icon: '🎯', color: '#C89F4D', type: 'timer', goal: 60, step: 15, unit: 'min', category: 'work', days: [6, 0, 1, 2, 3], updatedAt: now },
+          { id: 'h_nospend', seedKey: 'nospend', name: 'No-spend day', icon: '💰', color: '#4A7C59', type: 'boolean', goal: 1, step: 1, unit: '', category: 'money', days: allDays, updatedAt: now },
+          { id: 'h_family', seedKey: 'family', name: 'Call family', icon: '🤝', color: '#C97B4B', type: 'boolean', goal: 1, step: 1, unit: '', category: 'family', days: allDays, updatedAt: now },
+          { id: 'h_steps', seedKey: 'steps', name: 'Steps', icon: '🚶', color: '#5B84A6', type: 'counter', goal: 8000, step: 1000, unit: 'steps', category: 'health', days: allDays, updatedAt: now },
+          { id: 'h_journal', seedKey: 'journal', name: 'Journaling', icon: '✍️', color: '#6E8B63', type: 'boolean', goal: 1, step: 1, unit: '', category: 'rest', days: allDays, updatedAt: now }
+        ],
+        // Daily logs keyed by YYYY-MM-DD -> { habitId: number }
+        habitLogs: {
+          [today]: { h_water: 3, h_read: 8, h_family: 1 },
+          [addDays(today, -1)]: { h_water: 8, h_sleep: 8, h_meditation: 10, h_read: 20, h_family: 1, h_journal: 1 },
+          [addDays(today, -2)]: { h_water: 8, h_sleep: 7.5, h_read: 22, h_nospend: 1, h_steps: 8500 }
+        },
+        waterGoal: 8,
+        // Sleep quality by YYYY-MM-DD
+        sleepMeta: {
+          [today]: { hours: 7.5, quality: 'calm' },
+          [addDays(today, -1)]: { hours: 8, quality: 'restful' },
+          [addDays(today, -2)]: { hours: 7.5, quality: 'calm' }
+        },
+        // Top 3 tasks by YYYY-MM-DD
+        top3: {
+          [today]: [
+            { id: 't1', text: 'Take a peaceful 15-minute walk', done: false },
+            { id: 't2', text: 'Finish one focused work block', done: false },
+            { id: 't3', text: 'Drink 8 glasses of water', done: false }
+          ]
+        },
+        // Timed schedule by YYYY-MM-DD
+        schedule: {
+          [today]: [
+            { id: 's1', time: '09:00', title: 'Morning coffee & gentle planning', color: '#E9BE74', done: true },
+            { id: 's2', time: '11:00', title: 'Deep work session', color: '#7CA982', done: false },
+            { id: 's3', time: '17:30', title: 'Walk & call family', color: '#E8A598', done: false }
+          ]
+        },
+        // Calendar events: array of { id, date, time, title, color, notes, updatedAt }
+        events: [
+          { id: 'ev1', date: today, time: '18:00', title: 'Evening tea & reading', color: '#B8A9C9', notes: 'Unwind slowly', updatedAt: now }
+        ],
+        // Yearly goals
+        goals: [
+          { id: 'g1', title: 'Read 12 books this year', category: 'learning', current: 3, target: 12, unit: 'books', updatedAt: now },
+          { id: 'g2', title: 'Build a peaceful emergency fund', category: 'money', current: 45, target: 100, unit: '%', updatedAt: now },
+          { id: 'g3', title: 'Move my body gently 3x a week', category: 'health', current: 60, target: 100, unit: '%', updatedAt: now }
+        ],
+        // Countdowns
+        countdowns: [
+          { id: 'cd1', title: 'Summer Seaside Getaway', date: addDays(today, 45), icon: '🌊', color: '#94BBD9', updatedAt: now }
+        ],
+        // Journal entries keyed by YYYY-MM-DD
+        journal: {
+          [addDays(today, -1)]: {
+            date: addDays(today, -1),
+            mood: 'calm',
+            text: 'Slow afternoon tea and a quiet walk. Feeling grateful for small routines.',
+            updatedAt: now
+          }
+        },
+        // Money
+        money: {
+          monthlyBudget: 15000,
+          entries: [
+            { id: 'm1', date: today, type: 'expense', amount: 180, category: 'Groceries', note: 'Fresh fruit & tea', updatedAt: now },
+            { id: 'm2', date: `${curMonth}-01`, type: 'income', amount: 18000, category: 'Salary', note: 'Monthly income', updatedAt: now }
+          ]
+        },
+        // Library
+        books: [
+          { id: 'b1', title: 'Atomic Habits', author: 'James Clear', totalPages: 320, pagesRead: 96, color: '#7CA982', status: 'reading', updatedAt: now },
+          { id: 'b2', title: 'The Alchemist', author: 'Paulo Coelho', totalPages: 208, pagesRead: 208, color: '#E9BE74', status: 'finished', updatedAt: now }
+        ],
+        // Focus Forest
+        forest: {
+          xp: 75,
+          trees: [
+            { id: 'tr1', date: addDays(today, -1), minutes: 25, label: 'Deep work' },
+            { id: 'tr2', date: addDays(today, -2), minutes: 25, label: 'Reading' },
+            { id: 'tr3', date: addDays(today, -2), minutes: 15, label: 'Meditation' }
+          ]
+        },
+        // Vision Board
+        vision: {
+          theme: 'A year of gentle growth & calm presence',
+          cards: [
+            { id: 'v1', art: 'sunrise', image: '', caption: 'Slow, peaceful mornings', updatedAt: now },
+            { id: 'v2', art: 'reading', image: '', caption: 'Cozy evenings with a good book', updatedAt: now },
+            { id: 'v3', art: 'ocean', image: '', caption: 'Restful travels by the sea', updatedAt: now }
+          ]
+        },
+        // Notes
+        notes: [
+          { id: 'n1', title: 'Gentle reminders', body: 'Progress does not have to be loud. Even one bloom is a good day.', color: '#FAF3E1', pinned: true, updatedAt: now }
+        ],
+        // Sunday Reset keyed by weekStart YYYY-MM-DD
+        resets: {}
+      };
+    }
+
+    /**
+     * BloomStorage: Local persistence adapter.
+     * To add Firebase / Supabase cloud sync later, wrap save() and load()
+     * with a CloudSyncAdapter that syncs this exact JSON envelope per user ID.
+     */
+    const BloomStorage = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) },
+            money: { ...def.money, ...(parsed.money || {}) },
+            forest: { ...def.forest, ...(parsed.forest || {}) },
+            vision: { ...def.vision, ...(parsed.vision || {}) }
+          };
+        } catch {
+          return createDefaultState();
+        }
+      },
+      save(data) {
+        data.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          console.warn('BloomDay storage warning:', err);
+        }
+      },
+      exportJSON(data) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `daycraft-backup-${todayKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      },
+      parseImport(text) {
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.habits)) {
+          throw new Error('Invalid BloomDay backup');
+        }
+        return parsed;
+      }
+    };
+
+    let state = BloomStorage.load();
+    // Ephemeral UI state (not persisted)
+    state.ui = {
+      view: 'today',
+      sceneOverride: 'auto',
+      calView: 'month',
+      calCursor: todayKey(),
+      calSelected: todayKey(),
+      journalDate: todayKey(),
+      journalSearch: '',
+      moneyMonth: todayKey().slice(0, 7),
+      notesSearch: '',
+      activeHabitTimers: {}, // habitId -> { running, startMs, baseSec }
+      forestTimer: { running: false, durationMin: 25, remainingSec: 25 * 60, linkedHabitId: 'h_deepwork' },
+      breathe: { running: false, mode: 'box', phaseIdx: 0, secLeft: 4, cycles: 0, chime: false },
+      lastKnownDate: todayKey()
+    };
+
+    function persist() {
+      const toSave = { ...state };
+      delete toSave.ui;
+      BloomStorage.save(toSave);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    /* =========================================================================
+       5. HABIT LOGIC, STREAKS & CROSS-FEATURE SYNC
+       ========================================================================= */
+    function isHabitScheduledOn(habit, dateKey) {
+      const dow = parseDateKey(dateKey).getDay();
+      return !habit.days || habit.days.length === 0 || habit.days.includes(dow);
+    }
+
+    function getHabitValue(habitId, dateKey = todayKey()) {
+      return Number(state.habitLogs[dateKey]?.[habitId] || 0);
+    }
+
+    function isHabitCompleteOnDate(habit, dateKey) {
+      const val = getHabitValue(habit.id, dateKey);
+      return val >= (Number(habit.goal) || 1);
+    }
+
+    function setHabitValue(habitId, value, dateKey = todayKey(), silent = false) {
+      const habit = state.habits.find((h) => h.id === habitId);
+      if (!habit) return;
+      const wasDone = isHabitCompleteOnDate(habit, dateKey);
+      if (!state.habitLogs[dateKey]) state.habitLogs[dateKey] = {};
+      const cleanVal = Math.max(0, Math.round(Number(value) * 100) / 100);
+      state.habitLogs[dateKey][habitId] = cleanVal;
+
+      // Sync Sleep meta when Sleep habit updates
+      if (habitId === 'h_sleep' || habit.seedKey === 'sleep') {
+        if (!state.sleepMeta[dateKey]) state.sleepMeta[dateKey] = { hours: cleanVal, quality: 'calm' };
+        else state.sleepMeta[dateKey].hours = cleanVal;
+      }
+
+      const nowDone = isHabitCompleteOnDate(habit, dateKey);
+      persist();
+      if (!wasDone && nowDone && !silent) {
+        showToast(t('toasts.bloomed'));
+      }
+      render();
+    }
+
+    function quickToggleHabit(habitId) {
+      const h = state.habits.find((x) => x.id === habitId);
+      if (!h) return;
+      const cur = getHabitValue(habitId, todayKey());
+      if (h.type === 'boolean') {
+        setHabitValue(habitId, cur >= 1 ? 0 : 1);
+      } else {
+        const next = cur >= h.goal ? 0 : Math.min(h.goal, cur + (Number(h.step) || 1));
+        setHabitValue(habitId, next);
+      }
+    }
+
+    function calculateHabitStreak(habit) {
+      let streak = 0;
+      let cursor = todayKey();
+      // If today is scheduled and not yet complete, start counting from yesterday so morning never feels punishing
+      if (isHabitScheduledOn(habit, cursor) && !isHabitCompleteOnDate(habit, cursor)) {
+        cursor = addDays(cursor, -1);
+      }
+      for (let i = 0; i < 365; i++) {
+        if (isHabitScheduledOn(habit, cursor)) {
+          if (isHabitCompleteOnDate(habit, cursor)) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+        cursor = addDays(cursor, -1);
+      }
+      return streak;
+    }
+
+    function calculateDailyGardenStreak() {
+      let streak = 0;
+      let cursor = todayKey();
+      const hasAnyOn = (dk) => state.habits.some((h) => isHabitCompleteOnDate(h, dk));
+      if (!hasAnyOn(cursor)) cursor = addDays(cursor, -1);
+      for (let i = 0; i < 365; i++) {
+        if (hasAnyOn(cursor)) streak++;
+        else break;
+        cursor = addDays(cursor, -1);
+      }
+      return streak;
+    }
+
+    function getTodayHabits() {
+      const tk = todayKey();
+      return state.habits.filter((h) => isHabitScheduledOn(h, tk));
+    }
+
+    function getHabitDisplayName(h) {
+      if (h.seedKey && state.settings.lang === 'ar' && h.name === I18N.en.seedHabits[h.seedKey]) {
+        return I18N.ar.seedHabits[h.seedKey];
+      }
+      if (h.seedKey && state.settings.lang === 'en' && h.name === I18N.ar.seedHabits[h.seedKey]) {
+        return I18N.en.seedHabits[h.seedKey];
+      }
+      return h.name;
+    }
+
+    /* =========================================================================
+       6. NAVIGATION SHELL
+       ========================================================================= */
+    const ALL_VIEWS = [
+      'today', 'habits', 'water', 'sleep', 'plan', 'calendar', 'goals',
+      'journal', 'money', 'library', 'forest', 'breathe', 'balance',
+      'vision', 'notes', 'reset', 'settings'
+    ];
+    const MOBILE_PRIMARY = ['today', 'habits', 'plan', 'journal', 'more'];
+
+    function navigate(view) {
+      state.ui.view = view;
+      closeMoreSheet();
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function openMoreSheet() {
+      const sheet = document.getElementById('moreSheetContent');
+      const others = ALL_VIEWS.filter((v) => !['today', 'habits', 'plan', 'journal'].includes(v));
+      sheet.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <h3 style="font-size:19px;">${t('appName')}</h3>
+          <button class="btn-icon" onclick="closeMoreSheet()" aria-label="Close">✕</button>
+        </div>
+        <div class="more-grid">
+          ${others.map((v) => `
+            <button class="more-tile ${state.ui.view === v ? 'active' : ''}" onclick="navigate('${v}')">
+              ${NAV_ICONS[v]}
+              <span>${t('nav.' + v)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('moreSheetBackdrop').classList.add('open');
+    }
+
+    function closeMoreSheet() {
+      document.getElementById('moreSheetBackdrop').classList.remove('open');
+    }
+
+    function renderNavigation() {
+      const sb = document.getElementById('desktopSidebar');
+      const primaryGroup = ['today', 'habits', 'water', 'sleep', 'plan', 'calendar', 'goals', 'journal'];
+      const secondaryGroup = ['money', 'library', 'forest', 'breathe', 'balance', 'vision', 'notes', 'reset', 'settings'];
+
+      sb.innerHTML = `
+        <button class="brand-mark" onclick="navigate('today')" title="${t('appName')}" aria-label="${t('appName')}">
+          <svg width="26" height="26" viewBox="0 0 40 40">
+            <rect x="18" y="27" width="4" height="8" rx="1.5" fill="#6E5540"/>
+            <polygon points="20,5 10,19 30,19" fill="#4A7C59"/>
+            <polygon points="20,11 8,25 32,25" fill="#32593E"/>
+            <polygon points="20,17 6,30 34,30" fill="#2A4D36"/>
+          </svg>
+        </button>
+        ${primaryGroup.map((v) => `
+          <button class="nav-btn ${state.ui.view === v ? 'active' : ''}" onclick="navigate('${v}')" aria-current="${state.ui.view === v ? 'page' : 'false'}">
+            ${NAV_ICONS[v]}
+            <span>${t('nav.' + v)}</span>
+          </button>
+        `).join('')}
+        <div class="sidebar-divider"></div>
+        ${secondaryGroup.map((v) => `
+          <button class="nav-btn ${state.ui.view === v ? 'active' : ''}" onclick="navigate('${v}')" aria-current="${state.ui.view === v ? 'page' : 'false'}">
+            ${NAV_ICONS[v]}
+            <span>${t('nav.' + v)}</span>
+          </button>
+        `).join('')}
+      `;
+
+      const tb = document.getElementById('mobileTopbar');
+      tb.innerHTML = `
+        <div style="display:flex; align-items:center; gap:9px;">
+          <button class="brand-mark" style="width:34px; height:34px; margin:0; border-radius:11px;" onclick="navigate('today')" aria-label="Home">🌲</button>
+          <span class="serif" style="font-size:19px;">${t('appName')}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="btn-icon" onclick="toggleLanguageQuick()" title="EN / AR" aria-label="Toggle language" style="font-size:12px; font-weight:700;">
+            ${state.settings.lang === 'en' ? 'ع' : 'EN'}
+          </button>
+          <button class="btn-icon" onclick="toggleNightQuick()" title="${t('nightMode')}" aria-label="${t('nightMode')}">
+            ${state.settings.nightMode ? '☀️' : '🌙'}
+          </button>
+          <button class="btn-icon" onclick="navigate('settings')" title="${t('nav.settings')}" aria-label="${t('nav.settings')}">
+            ${NAV_ICONS.settings}
+          </button>
+        </div>
+      `;
+
+      const bn = document.getElementById('mobileBottomNav');
+      bn.innerHTML = MOBILE_PRIMARY.map((v) => {
+        const isMoreActive = v === 'more' && !['today', 'habits', 'plan', 'journal'].includes(state.ui.view);
+        const isAct = state.ui.view === v || isMoreActive;
+        return `
+          <button class="nav-btn ${isAct ? 'active' : ''}" onclick="${v === 'more' ? 'openMoreSheet()' : `navigate('${v}')`}">
+            ${NAV_ICONS[v]}
+            <span>${t('nav.' + v)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleLanguageQuick() {
+      state.settings.lang = state.settings.lang === 'en' ? 'ar' : 'en';
+      persist();
+      applyThemeAndDir();
+      render();
+    }
+
+    function toggleNightQuick() {
+      state.settings.nightMode = !state.settings.nightMode;
+      persist();
+      applyThemeAndDir();
+      render();
+    }
+
+    /* =========================================================================
+       7. SCREENS 1–9
+       ========================================================================= */
+
+    // SCREEN 1: TODAY (HOME)
+    function renderToday() {
+      const tk = todayKey();
+      const todayHabits = getTodayHabits();
+      const doneCount = todayHabits.filter((h) => isHabitCompleteOnDate(h, tk)).length;
+      const totalCount = todayHabits.length;
+      const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+      const gardenStreak = calculateDailyGardenStreak();
+      const tod = getTimeOfDay();
+      const waterVal = getHabitValue('h_water', tk);
+      const sleepVal = state.sleepMeta[tk]?.hours ?? getHabitValue('h_sleep', tk);
+      const top3 = state.top3[tk] || [];
+
+      return `<div class="view-enter">
+        <section class="hero-garden">
+          <div class="hero-scene-wrap">
+            ${renderHeroGardenSVG(todayHabits)}
+            <div style="position:absolute; top:12px; inset-inline-end:12px; display:flex; gap:4px; background:color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter:blur(8px); padding:4px; border-radius:999px; border:1px solid var(--border);">
+              ${['auto', 'morning', 'afternoon', 'evening', 'night'].map((m) => `
+                <button onclick="setSceneOverride('${m}')" style="padding:4px 9px; border-radius:999px; font-size:11px; font-weight:600; ${state.ui.sceneOverride === m ? 'background:var(--sage); color:#fff;' : 'color:var(--text-muted);'}">
+                  ${t('sceneTime.' + m)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="hero-overlay">
+            <div>
+              <h1 class="page-title">${t('greetings.' + tod)}, ${escapeHtml(state.settings.name || 'Friend')}</h1>
+              <p class="page-sub">${formatDisplayDate(tk)}</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <span class="pill">🌿 ${t('inBloom', { done: doneCount, total: totalCount })}</span>
+              <span class="pill honey">🔥 ${gardenStreak} ${t('days')}</span>
+              <span class="pill lavender">${pct}% ${t('completed')}</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid-3" style="margin-bottom:18px;">
+          <!-- Quick Top 3 -->
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="font-size:17px;">${t('top3Title')}</h3>
+              <button class="btn-sm btn-soft" onclick="navigate('plan')">${t('seeAll')}</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${top3.length === 0 ? `<p class="page-sub">${t('addPriority')}</p>` : top3.slice(0, 3).map((item) => `
+                <label style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:var(--surface-tint); cursor:pointer; min-height:42px;">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleTop3('${item.id}')" style="width:18px; height:18px; accent-color:var(--sage);" />
+                  <span style="${item.done ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escapeHtml(item.text)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Quick Water -->
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:17px;">💧 ${t('quickWater')}</h3>
+              <button class="btn-sm btn-soft" onclick="navigate('water')">${t('seeAll')}</button>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin:14px 0;">
+              <div>
+                <div class="serif" style="font-size:28px;">${waterVal} / ${state.waterGoal}</div>
+                <div class="page-sub">${t('glasses')}</div>
+              </div>
+              <button class="btn btn-primary" onclick="addWaterGlass(1)">+1 💧</button>
+            </div>
+            <div class="habit-progress-bar">
+              <div class="habit-progress-fill" style="width:${Math.min(100, (waterVal / state.waterGoal) * 100)}%; background:var(--sky);"></div>
+            </div>
+          </div>
+
+          <!-- Quick Sleep & Breathe -->
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:17px;">🌙 ${t('quickSleep')}</h3>
+              <button class="btn-sm btn-soft" onclick="navigate('sleep')">${t('seeAll')}</button>
+            </div>
+            <div style="margin:12px 0;">
+              <div class="serif" style="font-size:28px;">${sleepVal || 0} ${t('hours')}</div>
+              <div class="page-sub">${t('weeklyAvg')}: ${getWeeklySleepAvg()} ${t('hours')}</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-soft btn-sm" style="flex:1;" onclick="navigate('breathe')">🌬️ ${t('nav.breathe')}</button>
+              <button class="btn btn-soft btn-sm" style="flex:1;" onclick="navigate('forest')">🌲 ${t('nav.forest')}</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Habit Strip -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="font-size:21px;">${t('quickHabits')}</h2>
+          <button class="btn btn-soft btn-sm" onclick="navigate('habits')">${t('seeAll')}</button>
+        </div>
+        <div class="habits-grid">
+          ${todayHabits.map((h, idx) => renderHabitCardHTML(h, idx)).join('')}
+        </div>
+      </div>`;
+    }
+
+    function setSceneOverride(mode) {
+      state.ui.sceneOverride = mode;
+      render();
+    }
+
+    // SCREEN 2: HABITS + 32-WEEK HEATMAP
+    function renderHabitCardHTML(h, idx) {
+      const tk = todayKey();
+      const val = getHabitValue(h.id, tk);
+      const goal = Number(h.goal) || 1;
+      const pct = Math.min(100, Math.round((val / goal) * 100));
+      const bloomed = val >= goal;
+      const streak = calculateHabitStreak(h);
+      const timer = state.ui.activeHabitTimers[h.id];
+      const isRunning = timer?.running;
+      let displayVal = `${val} / ${goal} ${h.unit || ''}`.trim();
+      if (h.type === 'boolean') displayVal = bloomed ? t('done') : t('notYet');
+      if (h.type === 'timer' && isRunning) {
+        const elapsedSec = timer.baseSec + Math.floor((Date.now() - timer.startMs) / 1000);
+        const mins = Math.floor(elapsedSec / 60);
+        const secs = String(elapsedSec % 60).padStart(2, '0');
+        displayVal = `${mins}:${secs} / ${goal} ${h.unit || 'min'}`;
+      }
+
+      let controlHTML = '';
+      if (h.type === 'boolean') {
+        controlHTML = `
+          <button class="btn ${bloomed ? 'btn-primary' : 'btn-soft'} btn-sm" style="flex:1;" onclick="setHabitValue('${h.id}', ${bloomed ? 0 : 1})">
+            ${bloomed ? '🌿 ' + t('done') : '🌱 ' + t('notYet')}
+          </button>`;
+      } else if (h.type === 'counter' || h.type === 'pages') {
+        const step = Number(h.step) || 1;
+        controlHTML = `
+          <div style="display:flex; gap:6px; width:100%;">
+            <button class="btn btn-soft btn-sm" style="min-width:44px;" onclick="setHabitValue('${h.id}', ${Math.max(0, val - step)})" aria-label="Decrease">−</button>
+            <button class="btn ${bloomed ? 'btn-primary' : 'btn-soft'} btn-sm" style="flex:1;" onclick="setHabitValue('${h.id}', ${val + step})">
+              +${step} ${h.unit || ''}
+            </button>
+          </div>`;
+      } else if (h.type === 'timer') {
+        const step = Number(h.step) || 5;
+        controlHTML = `
+          <div style="display:flex; gap:6px; width:100%;">
+            <button class="btn ${isRunning ? 'btn-honey' : 'btn-primary'} btn-sm" style="flex:1;" onclick="toggleHabitTimer('${h.id}')">
+              ${isRunning ? '⏸ ' + t('pause') : '▶ ' + t('start')}
+            </button>
+            <button class="btn btn-soft btn-sm" onclick="setHabitValue('${h.id}', ${val + step})" title="Quick add">+${step}m</button>
+          </div>`;
+      }
+
+      return `<article class="habit-card ${bloomed ? 'bloomed' : ''}" style="--habit-color:${h.color || '#7CA982'}; --fill-pct:${pct}%;">
+        <div class="habit-liquid"></div>
+        <div class="habit-top">
+          <div style="display:flex; gap:11px; align-items:center; min-width:0;">
+            <div class="habit-icon-box" aria-hidden="true">${escapeHtml(h.icon || '🌱')}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(getHabitDisplayName(h))}
+              </div>
+              <div style="font-size:12.5px; color:var(--text-muted); display:flex; align-items:center; gap:8px;">
+                <span>🔥 ${streak} ${t('days')}</span>
+                <span>·</span>
+                <span>${escapeHtml(displayVal)}</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${renderSproutOrFlowerSVG(bloomed, h.color, idx, 34)}
+            <button class="btn-icon" style="width:32px; height:32px; min-height:32px; border:none; background:transparent;" onclick="openHabitModal('${h.id}')" aria-label="${t('editHabit')}">✎</button>
+          </div>
+        </div>
+        <div class="habit-progress-bar">
+          <div class="habit-progress-fill" style="width:${pct}%;"></div>
+        </div>
+        <div class="habit-controls">${controlHTML}</div>
+      </article>`;
+    }
+
+    function toggleHabitTimer(habitId) {
+      const h = state.habits.find((x) => x.id === habitId);
+      if (!h) return;
+      const cur = state.ui.activeHabitTimers[habitId];
+      if (cur && cur.running) {
+        const totalSec = cur.baseSec + Math.floor((Date.now() - cur.startMs) / 1000);
+        const totalMin = Math.round((totalSec / 60) * 10) / 10;
+        delete state.ui.activeHabitTimers[habitId];
+        setHabitValue(habitId, Math.max(getHabitValue(habitId), totalMin));
+      } else {
+        const baseSec = Math.round(getHabitValue(habitId) * 60);
+        state.ui.activeHabitTimers[habitId] = { running: true, startMs: Date.now(), baseSec };
+        render();
+      }
+    }
+
+    function renderHeatmapHTML() {
+      const totalDays = 32 * 7; // 32 weeks = 224 days
+      const end = parseDateKey(todayKey());
+      const startWeekDay = weekStartNum();
+      // Align end to the end of current week so columns align cleanly
+      const endDow = end.getDay();
+      const daysUntilWeekEnd = (startWeekDay + 6 - endDow + 7) % 7;
+      const gridEnd = new Date(end);
+      gridEnd.setDate(gridEnd.getDate() + daysUntilWeekEnd);
+
+      const cells = [];
+      for (let i = totalDays - 1; i >= 0; i--) {
+        const d = new Date(gridEnd);
+        d.setDate(d.getDate() - i);
+        const dk = toDateKey(d);
+        const isFuture = dk > todayKey();
+        const done = isFuture ? 0 : state.habits.filter((h) => isHabitCompleteOnDate(h, dk)).length;
+        const total = Math.max(state.habits.length, 1);
+        const ratio = done / total;
+        let lvl = '';
+        if (done > 0) lvl = ratio >= 0.75 ? 'hm-l4' : ratio >= 0.5 ? 'hm-l3' : ratio >= 0.25 ? 'hm-l2' : 'hm-l1';
+        cells.push(`<div class="hm-cell ${lvl}" style="${isFuture ? 'opacity:0.25;' : ''}" title="${dk}: ${done} ${t('completed')}"></div>`);
+      }
+
+      return `<section class="card" style="margin-top:22px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:18px;">${t('heatmapTitle')}</h3>
+            <p class="page-sub">${t('heatmapSub')}</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-muted);">
+            <span>${t('less')}</span>
+            <span class="hm-cell"></span>
+            <span class="hm-cell hm-l1"></span>
+            <span class="hm-cell hm-l2"></span>
+            <span class="hm-cell hm-l3"></span>
+            <span class="hm-cell hm-l4"></span>
+            <span>${t('moreLbl')}</span>
+          </div>
+        </div>
+        <div class="heatmap-wrap">
+          <div class="heatmap-grid">${cells.join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    function renderHabits() {
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('nav.habits')}</h1>
+            <p class="page-sub">${formatDisplayDate(todayKey())}</p>
+          </div>
+          <button class="btn btn-primary" onclick="openHabitModal()">+ ${t('addHabit')}</button>
+        </div>
+        <div class="habits-grid">
+          ${state.habits.map((h, idx) => renderHabitCardHTML(h, idx)).join('')}
+        </div>
+        ${renderHeatmapHTML()}
+      </div>`;
+    }
+
+    function openHabitModal(habitId = null) {
+      const editing = habitId ? state.habits.find((h) => h.id === habitId) : null;
+      const h = editing || {
+        name: '', icon: '🌿', color: '#7CA982', type: 'boolean',
+        goal: 1, step: 1, unit: '', category: 'health', days: [0, 1, 2, 3, 4, 5, 6]
+      };
+      const dayOrder = getOrderedDaysOfWeek();
+
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${editing ? t('editHabit') : t('addHabit')}</h2>
+        <form id="habitForm" style="display:flex; flex-direction:column; gap:13px;">
+          <div>
+            <label class="field-label">${t('habitName')}</label>
+            <input class="input" name="name" required value="${escapeHtml(h.name)}" placeholder="e.g. Morning stretch" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">${t('habitType')}</label>
+              <select class="select" name="type">
+                ${['boolean', 'counter', 'timer', 'pages'].map((tp) => `<option value="${tp}" ${h.type === tp ? 'selected' : ''}>${t('habitTypes.' + tp)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">${t('category')}</label>
+              <select class="select" name="category">
+                ${['health', 'work', 'family', 'money', 'learning', 'rest'].map((cat) => `<option value="${cat}" ${h.category === cat ? 'selected' : ''}>${t('areas.' + cat)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">${t('goalTarget')}</label>
+              <input class="input" type="number" step="0.5" min="0.5" name="goal" value="${h.goal}" />
+            </div>
+            <div>
+              <label class="field-label">${t('stepSize')}</label>
+              <input class="input" type="number" step="0.5" min="0.5" name="step" value="${h.step || 1}" />
+            </div>
+            <div>
+              <label class="field-label">${t('unit')}</label>
+              <input class="input" name="unit" value="${escapeHtml(h.unit || '')}" placeholder="min / pages" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label">${t('icon')}</label>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;" id="iconPicker">
+              ${HABIT_ICONS.map((ic) => `
+                <button type="button" class="day-chip ${h.icon === ic ? 'on' : ''}" data-icon="${ic}" onclick="selectHabitIcon(this)">${ic}</button>
+              `).join('')}
+            </div>
+            <input type="hidden" name="icon" value="${escapeHtml(h.icon)}" />
+          </div>
+          <div>
+            <label class="field-label">${t('color')}</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;" id="colorPicker">
+              ${PASTEL_PALETTE.map((col) => `
+                <button type="button" class="color-swatch ${h.color === col ? 'on' : ''}" style="background:${col};" data-color="${col}" onclick="selectHabitColor(this)"></button>
+              `).join('')}
+            </div>
+            <input type="hidden" name="color" value="${escapeHtml(h.color)}" />
+          </div>
+          <div>
+            <label class="field-label">${t('daysOfWeek')}</label>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;" id="daysPicker">
+              ${dayOrder.map((dIdx) => `
+                <button type="button" class="day-chip ${(h.days || []).includes(dIdx) ? 'on' : ''}" data-day="${dIdx}" onclick="this.classList.toggle('on')">
+                  ${I18N[state.settings.lang].dayNamesShort[dIdx]}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:8px;">
+            ${editing ? `<button type="button" class="btn btn-soft" onclick="deleteHabit('${h.id}')">🗑 ${t('delete')}</button>` : '<span></span>'}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+              <button type="submit" class="btn btn-primary">${t('save')}</button>
+            </div>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('habitForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const days = Array.from(document.querySelectorAll('#daysPicker .day-chip.on')).map((el) => Number(el.dataset.day));
+        const type = fd.get('type');
+        const payload = {
+          id: editing ? editing.id : uid('h'),
+          seedKey: editing?.seedKey || null,
+          name: fd.get('name').trim(),
+          type,
+          category: fd.get('category'),
+          goal: type === 'boolean' ? 1 : Math.max(0.5, Number(fd.get('goal')) || 1),
+          step: type === 'boolean' ? 1 : Math.max(0.5, Number(fd.get('step')) || 1),
+          unit: type === 'boolean' ? '' : (fd.get('unit') || '').trim(),
+          icon: fd.get('icon') || '🌿',
+          color: fd.get('color') || '#7CA982',
+          days: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
+          updatedAt: new Date().toISOString()
+        };
+        if (editing) {
+          const i = state.habits.findIndex((x) => x.id === editing.id);
+          state.habits[i] = payload;
+        } else {
+          state.habits.push(payload);
+        }
+        persist();
+        closeModal();
+        showToast(t('toasts.saved'));
+        render();
+      };
+    }
+
+    function selectHabitIcon(btn) {
+      btn.parentElement.querySelectorAll('.day-chip').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      btn.closest('form').querySelector('input[name="icon"]').value = btn.dataset.icon;
+    }
+
+    function selectHabitColor(btn) {
+      btn.parentElement.querySelectorAll('.color-swatch').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      btn.closest('form').querySelector('input[name="color"]').value = btn.dataset.color;
+    }
+
+    function deleteHabit(id) {
+      state.habits = state.habits.filter((h) => h.id !== id);
+      persist();
+      closeModal();
+      showToast(t('toasts.saved'));
+      render();
+    }
+
+    function getOrderedDaysOfWeek() {
+      const start = weekStartNum();
+      return Array.from({ length: 7 }, (_, i) => (start + i) % 7);
+    }
+
+    // SCREEN 3: WATER
+    function addWaterGlass(delta) {
+      const tk = todayKey();
+      const cur = getHabitValue('h_water', tk);
+      setHabitValue('h_water', Math.max(0, cur + delta), tk);
+    }
+
+    function renderWater() {
+      const tk = todayKey();
+      const count = getHabitValue('h_water', tk);
+      const goal = state.waterGoal || 8;
+      const pct = Math.min(100, Math.round((count / goal) * 100));
+      const fillY = 205 - (pct / 100) * 145;
+
+      const last7 = Array.from({ length: 7 }, (_, i) => {
+        const dk = addDays(tk, -(6 - i));
+        const v = getHabitValue('h_water', dk);
+        return { dk, v, label: I18N[state.settings.lang].dayNamesShort[parseDateKey(dk).getDay()] };
+      });
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('waterTitle')}</h1>
+            <p class="page-sub">${t('waterSub')}</p>
+          </div>
+          <span class="pill sky">💧 ${count} / ${goal} ${t('glasses')}</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="text-align:center;">
+            <button class="water-glass-btn" onclick="addWaterGlass(1)" aria-label="${t('tapToAdd')}">
+              <svg viewBox="0 0 200 240" width="200" height="240">
+                <defs>
+                  <clipPath id="glassClip">
+                    <path d="M44 40 L156 40 L142 208 Q140 218 128 218 L72 218 Q60 218 58 208 Z"/>
+                  </clipPath>
+                  <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#A8D0EC"/>
+                    <stop offset="100%" stop-color="#79ACD2"/>
+                  </linearGradient>
+                </defs>
+                <!-- Glass back -->
+                <path d="M44 40 L156 40 L142 208 Q140 218 128 218 L72 218 Q60 218 58 208 Z" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="4"/>
+                <!-- Water fill -->
+                <g clip-path="url(#glassClip)">
+                  <rect x="30" y="${fillY}" width="140" height="220" fill="url(#waterGrad)" style="transition: y 0.5s cubic-bezier(.22,1,.36,1);"/>
+                  <path d="M30 ${fillY} Q65 ${fillY - 9} 100 ${fillY} T170 ${fillY} L170 230 L30 230 Z" fill="#94BBD9" opacity="0.65"/>
+                  ${pct > 12 ? `<circle cx="80" cy="${fillY + 26}" r="4" fill="#fff" opacity="0.55"/><circle cx="118" cy="${fillY + 42}" r="3" fill="#fff" opacity="0.5"/>` : ''}
+                </g>
+                <!-- Glass shine -->
+                <path d="M60 58 L69 194" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+              </svg>
+            </button>
+            <div class="serif" style="font-size:30px; margin-top:6px;">${count} / ${goal} ${t('glasses')}</div>
+            <p class="page-sub" style="margin-bottom:14px;">${count >= goal ? '🌿 ' + t('goalReached') : t('tapToAdd')}</p>
+            <div style="display:flex; justify-content:center; gap:10px;">
+              <button class="btn btn-soft" onclick="addWaterGlass(-1)">− 1</button>
+              <button class="btn btn-primary" onclick="addWaterGlass(1)">+ 1 💧</button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3 style="font-size:18px; margin-bottom:14px;">${t('weeklySummary')}</h3>
+              <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; align-items:end; height:170px; padding-top:16px;">
+                ${last7.map((d) => {
+                  const hPct = Math.min(100, Math.round((d.v / goal) * 100));
+                  return `<div style="display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end;">
+                    <span style="font-size:11px; color:var(--text-muted);">${d.v}</span>
+                    <div style="width:100%; max-width:28px; height:${Math.max(8, hPct)}%; border-radius:8px; background:${d.v >= goal ? 'var(--sky)' : 'var(--sky-soft)'}; border:1px solid var(--sky); transition:height 0.4s;"></div>
+                    <span style="font-size:11.5px; font-weight:600; color:var(--text-muted);">${d.label}</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="card-soft" style="margin-top:16px; display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:13.5px; font-weight:600;">${t('goalTarget')}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn-icon" onclick="changeWaterGoal(-1)">−</button>
+                <span class="serif" style="font-size:18px; min-width:30px; text-align:center;">${goal}</span>
+                <button class="btn-icon" onclick="changeWaterGoal(1)">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function changeWaterGoal(delta) {
+      state.waterGoal = Math.max(1, Math.min(20, (state.waterGoal || 8) + delta));
+      const wh = state.habits.find((h) => h.id === 'h_water');
+      if (wh) wh.goal = state.waterGoal;
+      persist();
+      render();
+    }
+
+    // SCREEN 4: SLEEP
+    function getWeeklySleepAvg() {
+      const tk = todayKey();
+      let sum = 0, cnt = 0;
+      for (let i = 0; i < 7; i++) {
+        const dk = addDays(tk, -i);
+        const hrs = state.sleepMeta[dk]?.hours ?? getHabitValue('h_sleep', dk);
+        if (hrs > 0) { sum += Number(hrs); cnt++; }
+      }
+      return cnt ? (sum / cnt).toFixed(1) : '0.0';
+    }
+
+    function updateSleepHours(val) {
+      const tk = todayKey();
+      const hrs = Number(val);
+      if (!state.sleepMeta[tk]) state.sleepMeta[tk] = { hours: hrs, quality: 'calm' };
+      else state.sleepMeta[tk].hours = hrs;
+      setHabitValue('h_sleep', hrs, tk, true);
+    }
+
+    function setSleepQuality(q) {
+      const tk = todayKey();
+      if (!state.sleepMeta[tk]) state.sleepMeta[tk] = { hours: 7.5, quality: q };
+      else state.sleepMeta[tk].quality = q;
+      persist();
+      render();
+    }
+
+    function renderSleep() {
+      const tk = todayKey();
+      const meta = state.sleepMeta[tk] || { hours: getHabitValue('h_sleep', tk) || 7.5, quality: 'calm' };
+      const hrs = Number(meta.hours || 0);
+      const last7 = Array.from({ length: 7 }, (_, i) => {
+        const dk = addDays(tk, -(6 - i));
+        const v = state.sleepMeta[dk]?.hours ?? getHabitValue('h_sleep', dk);
+        return { label: I18N[state.settings.lang].dayNamesShort[parseDateKey(dk).getDay()], v: Number(v || 0) };
+      });
+      const moonPos = ((hrs - 3) / 9) * 200 + 40;
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('sleepTitle')}</h1>
+            <p class="page-sub">${t('sleepSub')}</p>
+          </div>
+          <span class="pill lavender">🌙 ${t('weeklyAvg')}: ${getWeeklySleepAvg()} ${t('hours')}</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="text-align:center;">
+            <svg viewBox="0 0 280 120" style="width:100%; max-width:300px; margin:0 auto; display:block;">
+              <rect width="280" height="120" rx="20" fill="#273547"/>
+              <circle cx="52" cy="30" r="1.8" fill="#FFF3CE" class="twinkle"/>
+              <circle cx="130" cy="24" r="2.2" fill="#FFF3CE" class="twinkle"/>
+              <circle cx="218" cy="34" r="1.7" fill="#FFF3CE" class="twinkle"/>
+              <path d="M35 92 Q140 24 245 92" fill="none" stroke="#4D627A" stroke-width="2" stroke-dasharray="4 5"/>
+              <g transform="translate(${Math.min(240, Math.max(40, moonPos))}, ${88 - Math.sin(((hrs - 3) / 9) * Math.PI) * 44})">
+                <circle r="18" fill="#FBE5A2" opacity="0.22"/>
+                <path d="M-4 -11 A12 12 0 1 0 10 5 A9.5 9.5 0 1 1 -4 -11 Z" fill="#FBE5A2"/>
+              </g>
+            </svg>
+            <div class="serif" style="font-size:36px; margin:12px 0 4px;">${hrs} ${t('hours')}</div>
+            <div style="padding:10px 4px 16px;">
+              <input type="range" class="moon-range" min="3" max="12" step="0.5" value="${hrs || 7.5}" oninput="updateSleepHours(this.value)" aria-label="Sleep hours" />
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-top:6px;">
+                <span>3h</span><span>6h</span><span>8h</span><span>10h</span><span>12h</span>
+              </div>
+            </div>
+            <div style="text-align:start; margin-top:8px;">
+              <div class="field-label">${t('sleepQuality')}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                ${['restful', 'calm', 'light', 'tired'].map((q) => `
+                  <button class="btn btn-sm ${meta.quality === q ? 'btn-primary' : 'btn-soft'}" onclick="setSleepQuality('${q}')">${t('qualities.' + q)}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:18px; margin-bottom:14px;">${t('weeklySummary')}</h3>
+            <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; align-items:end; height:190px; padding-top:16px;">
+              ${last7.map((d) => {
+                const hPct = Math.min(100, Math.round((d.v / 10) * 100));
+                return `<div style="display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end;">
+                  <span style="font-size:11px; color:var(--text-muted);">${d.v || '–'}</span>
+                  <div style="width:100%; max-width:28px; height:${Math.max(8, hPct)}%; border-radius:8px; background:var(--lavender); opacity:${d.v >= 7 ? '1' : '0.45'};"></div>
+                  <span style="font-size:11.5px; font-weight:600; color:var(--text-muted);">${d.label}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // SCREEN 5: TOP 3 + DAY SCHEDULE
+    function toggleTop3(id) {
+      const tk = todayKey();
+      const list = state.top3[tk] || [];
+      const item = list.find((x) => x.id === id);
+      if (item) item.done = !item.done;
+      persist();
+      render();
+    }
+
+    function addTop3Item(e) {
+      e.preventDefault();
+      const input = e.target.querySelector('input');
+      const txt = input.value.trim();
+      if (!txt) return;
+      const tk = todayKey();
+      if (!state.top3[tk]) state.top3[tk] = [];
+      if (state.top3[tk].length >= 3) {
+        showToast('Top 3 is full — focus gently on these three!');
+        return;
+      }
+      state.top3[tk].push({ id: uid('t'), text: txt, done: false });
+      persist();
+      render();
+    }
+
+    function deleteTop3(id) {
+      const tk = todayKey();
+      state.top3[tk] = (state.top3[tk] || []).filter((x) => x.id !== id);
+      persist();
+      render();
+    }
+
+    function addScheduleBlock(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const time = fd.get('time') || '09:00';
+      const title = (fd.get('title') || '').trim();
+      if (!title) return;
+      const tk = todayKey();
+      if (!state.schedule[tk]) state.schedule[tk] = [];
+      state.schedule[tk].push({
+        id: uid('s'), time, title, color: fd.get('color') || '#7CA982', done: false
+      });
+      state.schedule[tk].sort((a, b) => a.time.localeCompare(b.time));
+      persist();
+      render();
+    }
+
+    function toggleScheduleBlock(id) {
+      const tk = todayKey();
+      const b = (state.schedule[tk] || []).find((x) => x.id === id);
+      if (b) b.done = !b.done;
+      persist();
+      render();
+    }
+
+    function deleteScheduleBlock(id) {
+      const tk = todayKey();
+      state.schedule[tk] = (state.schedule[tk] || []).filter((x) => x.id !== id);
+      persist();
+      render();
+    }
+
+    function renderPlan() {
+      const tk = todayKey();
+      const top3 = state.top3[tk] || [];
+      const sched = (state.schedule[tk] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('planTitle')}</h1>
+            <p class="page-sub">${t('planSub')}</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Top 3 -->
+          <div class="card">
+            <h3 style="font-size:19px; margin-bottom:12px;">✨ ${t('top3Title')}</h3>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+              ${top3.map((item, idx) => `
+                <div style="display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:var(--surface-tint); border:1px solid var(--border);">
+                  <span class="pill" style="min-width:28px; justify-content:center; padding:4px 8px;">${idx + 1}</span>
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleTop3('${item.id}')" style="width:19px; height:19px; accent-color:var(--sage);" />
+                  <span style="flex:1; ${item.done ? 'text-decoration:line-through; color:var(--text-muted);' : 'font-weight:500;'}">${escapeHtml(item.text)}</span>
+                  <button class="btn-icon" style="width:32px; height:32px; min-height:32px;" onclick="deleteTop3('${item.id}')" aria-label="Delete">✕</button>
+                </div>
+              `).join('')}
+            </div>
+            ${top3.length < 3 ? `
+              <form onsubmit="addTop3Item(event)" style="display:flex; gap:8px;">
+                <input class="input" placeholder="${t('addPriority')}" required />
+                <button class="btn btn-primary" type="submit">${t('add')}</button>
+              </form>
+            ` : `<div class="pill">🌿 ${top3.filter((x) => x.done).length}/3 ${t('completed')}</div>`}
+          </div>
+
+          <!-- Timed Schedule -->
+          <div class="card">
+            <h3 style="font-size:19px; margin-bottom:12px;">🕰️ ${t('scheduleTitle')}</h3>
+            <form onsubmit="addScheduleBlock(event)" style="display:grid; grid-template-columns:110px 1fr auto; gap:8px; margin-bottom:16px;">
+              <input class="input" type="time" name="time" value="10:00" required />
+              <input class="input" name="title" placeholder="${t('addBlock')}..." required />
+              <button class="btn btn-primary" type="submit">+</button>
+            </form>
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              ${sched.length === 0 ? `<p class="page-sub">${t('noEvents')}</p>` : sched.map((b) => `
+                <div style="display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:14px; background:var(--surface-tint); border-inline-start:4px solid ${b.color || 'var(--sage)'};">
+                  <span style="font-weight:700; font-size:13px; color:var(--text-muted); min-width:50px;">${escapeHtml(b.time)}</span>
+                  <input type="checkbox" ${b.done ? 'checked' : ''} onchange="toggleScheduleBlock('${b.id}')" style="width:18px; height:18px; accent-color:var(--sage);" />
+                  <span style="flex:1; ${b.done ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escapeHtml(b.title)}</span>
+                  <button class="btn-icon" style="width:32px; height:32px; min-height:32px;" onclick="deleteScheduleBlock('${b.id}')" aria-label="Delete">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // SCREEN 6: CALENDAR (Month & Week views + habit dots + events)
+    function shiftCalendar(dir) {
+      const cur = parseDateKey(state.ui.calCursor);
+      if (state.ui.calView === 'month') cur.setMonth(cur.getMonth() + dir);
+      else cur.setDate(cur.getDate() + dir * 7);
+      state.ui.calCursor = toDateKey(cur);
+      render();
+    }
+
+    function selectCalDay(dk) {
+      state.ui.calSelected = dk;
+      render();
+    }
+
+    function openEventModal(eventId = null) {
+      const ev = eventId ? state.events.find((x) => x.id === eventId) : null;
+      const dateVal = ev ? ev.date : state.ui.calSelected;
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${ev ? t('edit') : t('addEvent')}</h2>
+        <form id="eventForm" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="field-label">${t('title')}</label>
+            <input class="input" name="title" required value="${escapeHtml(ev?.title || '')}" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Date</label>
+              <input class="input" type="date" name="date" required value="${dateVal}" />
+            </div>
+            <div>
+              <label class="field-label">${t('time')}</label>
+              <input class="input" type="time" name="time" value="${ev?.time || '10:00'}" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label">${t('note')}</label>
+            <textarea class="textarea" name="notes" style="min-height:70px;">${escapeHtml(ev?.notes || '')}</textarea>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px;">
+            ${ev ? `<button type="button" class="btn btn-soft" onclick="deleteCalEvent('${ev.id}')">🗑 ${t('delete')}</button>` : '<span></span>'}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+              <button type="submit" class="btn btn-primary">${t('save')}</button>
+            </div>
+          </div>
+        </form>
+      `);
+      document.getElementById('eventForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const item = {
+          id: ev ? ev.id : uid('ev'),
+          title: fd.get('title').trim(),
+          date: fd.get('date'),
+          time: fd.get('time'),
+          notes: fd.get('notes').trim(),
+          color: ev?.color || PASTEL_PALETTE[state.events.length % PASTEL_PALETTE.length],
+          updatedAt: new Date().toISOString()
+        };
+        if (ev) {
+          const i = state.events.findIndex((x) => x.id === ev.id);
+          state.events[i] = item;
+        } else {
+          state.events.push(item);
+        }
+        state.ui.calSelected = item.date;
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    function deleteCalEvent(id) {
+      state.events = state.events.filter((x) => x.id !== id);
+      persist();
+      closeModal();
+      render();
+    }
+
+    function renderCalendar() {
+      const cur = parseDateKey(state.ui.calCursor);
+      const startDow = weekStartNum();
+      const orderedDays = getOrderedDaysOfWeek();
+      const monthLabel = `${I18N[state.settings.lang].months[cur.getMonth()]} ${cur.getFullYear()}`;
+      let daysToShow = [];
+
+      if (state.ui.calView === 'month') {
+        const firstOfMonth = new Date(cur.getFullYear(), cur.getMonth(), 1);
+        const offset = (firstOfMonth.getDay() - startDow + 7) % 7;
+        const gridStart = new Date(firstOfMonth);
+        gridStart.setDate(gridStart.getDate() - offset);
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(gridStart);
+          d.setDate(d.getDate() + i);
+          daysToShow.push({ dk: toDateKey(d), num: d.getDate(), other: d.getMonth() !== cur.getMonth() });
+        }
+      } else {
+        const weekStartKey = getWeekKey(state.ui.calCursor);
+        for (let i = 0; i < 7; i++) {
+          const dk = addDays(weekStartKey, i);
+          const d = parseDateKey(dk);
+          daysToShow.push({ dk, num: d.getDate(), other: false });
+        }
+      }
+
+      const sel = state.ui.calSelected;
+      const selEvents = state.events.filter((e) => e.date === sel).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const selBlooms = state.habits.filter((h) => isHabitCompleteOnDate(h, sel));
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('calendarTitle')}</h1>
+            <p class="page-sub">${monthLabel}</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button class="btn-icon" onclick="shiftCalendar(-1)" aria-label="Previous">‹</button>
+            <button class="btn btn-soft btn-sm" onclick="state.ui.calCursor=todayKey();state.ui.calSelected=todayKey();render();">${t('nav.today')}</button>
+            <button class="btn-icon" onclick="shiftCalendar(1)" aria-label="Next">›</button>
+            <button class="btn btn-sm ${state.ui.calView === 'month' ? 'btn-primary' : 'btn-soft'}" onclick="state.ui.calView='month';render();">${t('monthView')}</button>
+            <button class="btn btn-sm ${state.ui.calView === 'week' ? 'btn-primary' : 'btn-soft'}" onclick="state.ui.calView='week';render();">${t('weekView')}</button>
+            <button class="btn btn-primary btn-sm" onclick="openEventModal()">+ ${t('addEvent')}</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="cal-grid">
+            ${orderedDays.map((d) => `<div class="cal-head">${I18N[state.settings.lang].dayNamesShort[d]}</div>`).join('')}
+            ${daysToShow.map((cell) => {
+              const blooms = state.habits.filter((h) => isHabitCompleteOnDate(h, cell.dk));
+              const evs = state.events.filter((e) => e.date === cell.dk);
+              return `<button class="cal-day ${cell.other ? 'other-month' : ''} ${cell.dk === todayKey() ? 'today' : ''} ${cell.dk === sel ? 'selected' : ''}" onclick="selectCalDay('${cell.dk}')">
+                <span style="font-weight:700; font-size:13px;">${cell.num}</span>
+                <div class="cal-dots">
+                  ${blooms.slice(0, 5).map((b) => `<span class="cal-dot" style="background:${b.color};"></span>`).join('')}
+                </div>
+                ${evs.length ? `<span style="font-size:10px; color:var(--sage-deep); font-weight:700;">• ${evs.length}</span>` : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:18px;">${formatDisplayDate(sel)}</h3>
+              <p class="page-sub">🌿 ${selBlooms.length} ${t('completed')}</p>
+            </div>
+            <button class="btn btn-soft btn-sm" onclick="openEventModal()">+ ${t('addEvent')}</button>
+          </div>
+          ${selEvents.length === 0 ? `<p class="page-sub">${t('noEvents')}</p>` : `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${selEvents.map((ev) => `
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:12px; border-radius:14px; background:var(--surface-tint); border-inline-start:4px solid ${ev.color};">
+                  <div>
+                    <div style="font-weight:600;">${escapeHtml(ev.time ? ev.time + ' · ' : '')}${escapeHtml(ev.title)}</div>
+                    ${ev.notes ? `<div class="page-sub">${escapeHtml(ev.notes)}</div>` : ''}
+                  </div>
+                  <button class="btn-icon" onclick="openEventModal('${ev.id}')" aria-label="Edit">✎</button>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      </div>`;
+    }
+
+    // SCREEN 7: GOALS & COUNTDOWNS
+    function renderGoals() {
+      const tk = todayKey();
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('goalsTitle')}</h1>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-soft btn-sm" onclick="openCountdownModal()">+ ${t('addCountdown')}</button>
+            <button class="btn btn-primary btn-sm" onclick="openGoalModal()">+ ${t('addGoal')}</button>
+          </div>
+        </div>
+
+        <h2 style="font-size:20px; margin-bottom:12px;">🎯 ${t('yearlyGoals')}</h2>
+        <div class="grid-2" style="margin-bottom:24px;">
+          ${state.goals.map((g) => {
+            const pct = Math.min(100, Math.round((Number(g.current) / Math.max(1, Number(g.target))) * 100));
+            return `<div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <span class="pill" style="font-size:11.5px; margin-bottom:6px;">${t('areas.' + g.category)}</span>
+                  <h3 style="font-size:17px;">${escapeHtml(g.title)}</h3>
+                </div>
+                <button class="btn-icon" onclick="openGoalModal('${g.id}')" aria-label="Edit">✎</button>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted); margin:12px 0 6px;">
+                <span>${g.current} / ${g.target} ${escapeHtml(g.unit || '')}</span>
+                <strong>${pct}%</strong>
+              </div>
+              <div class="habit-progress-bar" style="height:10px; margin-bottom:12px;">
+                <div class="habit-progress-fill" style="width:${pct}%;"></div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-soft btn-sm" onclick="bumpGoal('${g.id}', -1)">−</button>
+                <button class="btn btn-primary btn-sm" onclick="bumpGoal('${g.id}', 1)">+1</button>
+                <button class="btn btn-soft btn-sm" onclick="bumpGoal('${g.id}', 5)">+5</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <h2 style="font-size:20px; margin-bottom:12px;">✈️ ${t('countdowns')}</h2>
+        <div class="grid-3">
+          ${state.countdowns.map((cd) => {
+            const diff = Math.round((parseDateKey(cd.date) - parseDateKey(tk)) / 86400000);
+            const badge = diff > 0 ? t('daysLeft', { n: diff }) : diff === 0 ? t('todayEvent') : t('daysAgo', { n: Math.abs(diff) });
+            return `<div class="card" style="display:flex; flex-direction:column; gap:10px; border-top:4px solid ${cd.color || 'var(--sky)'};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:28px;">${escapeHtml(cd.icon || '✨')}</span>
+                <button class="btn-icon" onclick="deleteCountdown('${cd.id}')" aria-label="Delete">✕</button>
+              </div>
+              <h3 style="font-size:18px;">${escapeHtml(cd.title)}</h3>
+              <div class="page-sub">${cd.date}</div>
+              <div class="pill sky" style="align-self:flex-start;">${badge}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+
+    function bumpGoal(id, delta) {
+      const g = state.goals.find((x) => x.id === id);
+      if (!g) return;
+      g.current = Math.max(0, Math.min(Number(g.target), Number(g.current) + delta));
+      persist();
+      render();
+    }
+
+    function openGoalModal(goalId = null) {
+      const g = goalId ? state.goals.find((x) => x.id === goalId) : null;
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${g ? t('edit') : t('addGoal')}</h2>
+        <form id="goalForm" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="field-label">${t('title')}</label>
+            <input class="input" name="title" required value="${escapeHtml(g?.title || '')}" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">${t('category')}</label>
+              <select class="select" name="category">
+                ${['health', 'work', 'family', 'money', 'learning', 'rest'].map((c) => `<option value="${c}" ${g?.category === c ? 'selected' : ''}>${t('areas.' + c)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">${t('unit')}</label>
+              <input class="input" name="unit" value="${escapeHtml(g?.unit || '%')}" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Current</label>
+              <input class="input" type="number" name="current" value="${g?.current ?? 0}" />
+            </div>
+            <div>
+              <label class="field-label">Target</label>
+              <input class="input" type="number" name="target" min="1" value="${g?.target ?? 100}" />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px;">
+            ${g ? `<button type="button" class="btn btn-soft" onclick="state.goals=state.goals.filter(x=>x.id!=='${g.id}');persist();closeModal();render();">🗑 ${t('delete')}</button>` : '<span></span>'}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+              <button type="submit" class="btn btn-primary">${t('save')}</button>
+            </div>
+          </div>
+        </form>
+      `);
+      document.getElementById('goalForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const item = {
+          id: g ? g.id : uid('g'),
+          title: fd.get('title').trim(),
+          category: fd.get('category'),
+          unit: fd.get('unit').trim(),
+          current: Number(fd.get('current')) || 0,
+          target: Math.max(1, Number(fd.get('target')) || 100),
+          updatedAt: new Date().toISOString()
+        };
+        if (g) state.goals[state.goals.findIndex((x) => x.id === g.id)] = item;
+        else state.goals.push(item);
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    function openCountdownModal() {
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${t('addCountdown')}</h2>
+        <form id="cdForm" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="field-label">${t('title')}</label>
+            <input class="input" name="title" required placeholder="e.g. Autumn Trip" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Date</label>
+              <input class="input" type="date" name="date" required value="${addDays(todayKey(), 30)}" />
+            </div>
+            <div>
+              <label class="field-label">${t('icon')}</label>
+              <input class="input" name="icon" value="✈️" />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+            <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+            <button type="submit" class="btn btn-primary">${t('save')}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('cdForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.countdowns.push({
+          id: uid('cd'),
+          title: fd.get('title').trim(),
+          date: fd.get('date'),
+          icon: fd.get('icon') || '✨',
+          color: PASTEL_PALETTE[state.countdowns.length % PASTEL_PALETTE.length],
+          updatedAt: new Date().toISOString()
+        });
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    function deleteCountdown(id) {
+      state.countdowns = state.countdowns.filter((x) => x.id !== id);
+      persist();
+      render();
+    }
+
+    // SCREEN 8: JOURNAL
+    const MOOD_LIST = [
+      { key: 'radiant', emoji: '☀️', color: '#E9BE74' },
+      { key: 'calm', emoji: '🌿', color: '#7CA982' },
+      { key: 'okay', emoji: '☁️', color: '#94BBD9' },
+      { key: 'tender', emoji: '🌿', color: '#E8A598' },
+      { key: 'weary', emoji: '🌙', color: '#B8A9C9' }
+    ];
+
+    function renderJournal() {
+      const dk = state.ui.journalDate;
+      const entry = state.journal[dk] || { date: dk, mood: 'calm', text: '' };
+      const q = (state.ui.journalSearch || '').toLowerCase();
+      const allEntries = Object.values(state.journal)
+        .filter((e) => !q || (e.text || '').toLowerCase().includes(q) || (e.date || '').includes(q))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('journalTitle')}</h1>
+            <p class="page-sub">🔒 ${t('journalSub')}</p>
+          </div>
+          <input class="input" type="date" style="width:auto;" value="${dk}" onchange="state.ui.journalDate=this.value;render();" />
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="font-size:22px; margin-bottom:6px;">${t('journalPrompt')}</h2>
+            <p class="page-sub" style="margin-bottom:14px;">${formatDisplayDate(dk)}</p>
+            <div class="field-label">${t('moodPrompt')}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+              ${MOOD_LIST.map((m) => `
+                <button type="button" class="btn btn-sm ${entry.mood === m.key ? 'btn-primary' : 'btn-soft'}" onclick="setJournalMood('${m.key}')">
+                  ${m.emoji} ${t('moods.' + m.key)}
+                </button>
+              `).join('')}
+            </div>
+            <textarea id="journalTextarea" class="textarea" style="min-height:190px;" placeholder="${t('journalPlaceholder')}">${escapeHtml(entry.text || '')}</textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+              <button class="btn btn-primary" onclick="saveJournalEntry()">${t('saveEntry')}</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:18px; margin-bottom:10px;">${t('pastEntries')}</h3>
+            <input class="input" style="margin-bottom:12px;" placeholder="${t('searchJournal')}" value="${escapeHtml(state.ui.journalSearch)}" oninput="state.ui.journalSearch=this.value;render();" />
+            <div style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto;">
+              ${allEntries.length === 0 ? `<p class="page-sub">—</p>` : allEntries.map((e) => {
+                const mObj = MOOD_LIST.find((x) => x.key === e.mood) || MOOD_LIST[1];
+                return `<div class="card-soft" style="cursor:pointer;" onclick="state.ui.journalDate='${e.date}';render();">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <strong style="font-size:13.5px;">${e.date}</strong>
+                    <span>${mObj.emoji} ${t('moods.' + mObj.key)}</span>
+                  </div>
+                  <p style="font-size:13.5px; color:var(--text-muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+                    ${escapeHtml(e.text)}
+                  </p>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function setJournalMood(mood) {
+      const dk = state.ui.journalDate;
+      const curText = document.getElementById('journalTextarea')?.value ?? state.journal[dk]?.text ?? '';
+      state.journal[dk] = { date: dk, mood, text: curText, updatedAt: new Date().toISOString() };
+      persist();
+      render();
+    }
+
+    function saveJournalEntry() {
+      const dk = state.ui.journalDate;
+      const text = document.getElementById('journalTextarea').value.trim();
+      const mood = state.journal[dk]?.mood || 'calm';
+      if (!text) {
+        delete state.journal[dk];
+      } else {
+        state.journal[dk] = { date: dk, mood, text, updatedAt: new Date().toISOString() };
+        if (dk === todayKey()) setHabitValue('h_journal', 1, dk, true);
+      }
+      persist();
+      showToast(t('toasts.saved'));
+      render();
+    }
+
+    // SCREEN 9: MONEY (EGP default, calm budget, no-spend counter)
+    function renderMoney() {
+      const month = state.ui.moneyMonth;
+      const entries = (state.money.entries || []).filter((e) => (e.date || '').startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+      const totalExpense = entries.filter((e) => e.type === 'expense').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalIncome = entries.filter((e) => e.type === 'income').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const budget = Number(state.money.monthlyBudget || 0);
+      const left = budget - totalExpense;
+      const usedPct = budget > 0 ? Math.min(100, Math.round((totalExpense / budget) * 100)) : 0;
+
+      // Count no-spend days in this month (from No-spend habit logs)
+      const noSpendCount = Object.entries(state.habitLogs).filter(([dk, logs]) => dk.startsWith(month) && Number(logs.h_nospend || 0) >= 1).length;
+      const todayNoSpend = getHabitValue('h_nospend', todayKey()) >= 1;
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('moneyTitle')}</h1>
+            <p class="page-sub">${t('moneySub')}</p>
+          </div>
+          <input class="input" type="month" style="width:auto;" value="${month}" onchange="state.ui.moneyMonth=this.value;render();" />
+        </div>
+
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div class="card">
+            <div class="field-label">${t('monthlyBudget')}</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input class="input serif" type="number" style="font-size:20px; font-weight:700;" value="${budget}" onchange="state.money.monthlyBudget=Math.max(0,Number(this.value));persist();render();" />
+            </div>
+          </div>
+          <div class="card">
+            <div class="field-label">${t('moneyLeft')}</div>
+            <div class="serif" style="font-size:26px; color:${left >= 0 ? 'var(--sage-deep)' : 'var(--clay)'};">${formatMoney(left)}</div>
+            <div class="habit-progress-bar" style="margin-top:10px;">
+              <div class="habit-progress-fill" style="width:${usedPct}%; background:${usedPct > 85 ? 'var(--clay)' : 'var(--sage)'};"></div>
+            </div>
+            <div class="page-sub" style="margin-top:6px;">${t('spent')}: ${formatMoney(totalExpense)} · ${t('income')}: ${formatMoney(totalIncome)}</div>
+          </div>
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="field-label">${t('noSpendDays')}</div>
+              <div class="serif" style="font-size:28px;">🌿 ${noSpendCount} ${t('days')}</div>
+            </div>
+            <button class="btn btn-sm ${todayNoSpend ? 'btn-primary' : 'btn-soft'}" style="margin-top:10px;" onclick="setHabitValue('h_nospend', ${todayNoSpend ? 0 : 1})">
+              ${todayNoSpend ? '✓ ' + t('noSpendMarked') : t('markNoSpend')}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:18px; margin-bottom:12px;">${t('addTransaction')}</h3>
+            <form onsubmit="addMoneyEntry(event)" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="grid-2">
+                <select class="select" name="type">
+                  <option value="expense">${t('expense')}</option>
+                  <option value="income">${t('income')}</option>
+                </select>
+                <input class="input" type="number" step="0.01" min="0.01" name="amount" required placeholder="${t('amount')} (${state.settings.currency})" />
+              </div>
+              <div class="grid-2">
+                <input class="input" name="category" placeholder="Groceries / Coffee / Rent" />
+                <input class="input" type="date" name="date" value="${todayKey()}" required />
+              </div>
+              <input class="input" name="note" placeholder="${t('note')}" />
+              <button class="btn btn-primary" type="submit">+ ${t('add')}</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:18px; margin-bottom:12px;">${month}</h3>
+            <div style="display:flex; flex-direction:column; gap:8px; max-height:310px; overflow-y:auto;">
+              ${entries.length === 0 ? `<p class="page-sub">—</p>` : entries.map((e) => `
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:13px; background:var(--surface-tint);">
+                  <div>
+                    <div style="font-weight:600;">${escapeHtml(e.category || (e.type === 'income' ? t('income') : t('expense')))}</div>
+                    <div class="page-sub">${e.date}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <strong style="color:${e.type === 'income' ? 'var(--sage-deep)' : 'var(--clay)'};">
+                      ${e.type === 'income' ? '+' : '−'}${formatMoney(e.amount)}
+                    </strong>
+                    <button class="btn-icon" style="width:30px; height:30px; min-height:30px;" onclick="deleteMoneyEntry('${e.id}')" aria-label="Delete">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function addMoneyEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.money.entries.push({
+        id: uid('m'),
+        type: fd.get('type'),
+        amount: Number(fd.get('amount')) || 0,
+        category: (fd.get('category') || '').trim(),
+        date: fd.get('date'),
+        note: (fd.get('note') || '').trim(),
+        updatedAt: new Date().toISOString()
+      });
+      persist();
+      showToast(t('toasts.saved'));
+      render();
+    }
+
+    function deleteMoneyEntry(id) {
+      state.money.entries = state.money.entries.filter((x) => x.id !== id);
+      persist();
+      render();
+    }
+
+    /* =========================================================================
+       8. SCREENS 10–17
+       ========================================================================= */
+
+    // SCREEN 10: LIBRARY (feeds the Read habit!)
+    function renderLibrary() {
+      const readToday = getHabitValue('h_read', todayKey());
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('libraryTitle')}</h1>
+            <p class="page-sub">${t('librarySub')}</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="pill honey">📖 ${readToday} ${t('nav.today')}</span>
+            <button class="btn btn-primary btn-sm" onclick="openBookModal()">+ ${t('addBook')}</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          ${state.books.map((b) => {
+            const pct = Math.min(100, Math.round((Number(b.pagesRead) / Math.max(1, Number(b.totalPages))) * 100));
+            return `<article class="book-card">
+              <div class="book-spine-top" style="background:${b.color || '#7CA982'};"></div>
+              <div style="padding:16px; display:flex; flex-direction:column; gap:10px; flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div>
+                    <h3 style="font-size:17px;">${escapeHtml(b.title)}</h3>
+                    <div class="page-sub">${escapeHtml(b.author || '')}</div>
+                  </div>
+                  <button class="btn-icon" style="width:32px; height:32px; min-height:32px;" onclick="openBookModal('${b.id}')" aria-label="Edit">✎</button>
+                </div>
+                <span class="pill" style="align-self:flex-start; font-size:11.5px;">${t(b.status || 'reading')}</span>
+                <div style="margin-top:auto;">
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-muted); margin-bottom:5px;">
+                    <span>${b.pagesRead} / ${b.totalPages}</span>
+                    <strong>${pct}%</strong>
+                  </div>
+                  <div class="habit-progress-bar" style="margin-bottom:10px;">
+                    <div class="habit-progress-fill" style="width:${pct}%; background:${b.color || '#7CA982'};"></div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="btn btn-primary btn-sm" style="flex:1;" onclick="logBookPages('${b.id}', 5)">+5</button>
+                    <button class="btn btn-soft btn-sm" style="flex:1;" onclick="logBookPages('${b.id}', 10)">+10</button>
+                    <button class="btn btn-soft btn-sm" onclick="promptLogBookPages('${b.id}')">${t('logPages')}</button>
+                  </div>
+                </div>
+              </div>
+            </article>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+
+    function logBookPages(bookId, pages) {
+      const b = state.books.find((x) => x.id === bookId);
+      if (!b || pages <= 0) return;
+      b.pagesRead = Math.min(Number(b.totalPages), Number(b.pagesRead) + pages);
+      if (b.pagesRead >= Number(b.totalPages)) b.status = 'finished';
+      else b.status = 'reading';
+      // Feed the Read habit!
+      const readHabit = state.habits.find((h) => h.id === 'h_read' || h.seedKey === 'read' || h.type === 'pages');
+      if (readHabit) {
+        const cur = getHabitValue(readHabit.id, todayKey());
+        setHabitValue(readHabit.id, cur + pages, todayKey());
+      } else {
+        persist();
+        render();
+      }
+    }
+
+    function promptLogBookPages(bookId) {
+      openModal(`
+        <h3 style="font-size:19px; margin-bottom:12px;">${t('logPages')}</h3>
+        <form id="logPagesForm" style="display:flex; gap:8px;">
+          <input class="input" type="number" min="1" name="pages" value="10" required />
+          <button class="btn btn-primary" type="submit">${t('add')}</button>
+        </form>
+      `);
+      document.getElementById('logPagesForm').onsubmit = (e) => {
+        e.preventDefault();
+        const p = Number(new FormData(e.target).get('pages')) || 0;
+        closeModal();
+        logBookPages(bookId, p);
+      };
+    }
+
+    function openBookModal(bookId = null) {
+      const b = bookId ? state.books.find((x) => x.id === bookId) : null;
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${b ? t('edit') : t('addBook')}</h2>
+        <form id="bookForm" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="field-label">${t('title')}</label>
+            <input class="input" name="title" required value="${escapeHtml(b?.title || '')}" />
+          </div>
+          <div>
+            <label class="field-label">${t('author')}</label>
+            <input class="input" name="author" value="${escapeHtml(b?.author || '')}" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">${t('pagesRead')}</label>
+              <input class="input" type="number" min="0" name="pagesRead" value="${b?.pagesRead ?? 0}" />
+            </div>
+            <div>
+              <label class="field-label">${t('totalPages')}</label>
+              <input class="input" type="number" min="1" name="totalPages" value="${b?.totalPages ?? 250}" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Status</label>
+            <select class="select" name="status">
+              ${['reading', 'finished', 'wishlist'].map((st) => `<option value="${st}" ${b?.status === st ? 'selected' : ''}>${t(st)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px;">
+            ${b ? `<button type="button" class="btn btn-soft" onclick="state.books=state.books.filter(x=>x.id!=='${b.id}');persist();closeModal();render();">🗑 ${t('delete')}</button>` : '<span></span>'}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+              <button type="submit" class="btn btn-primary">${t('save')}</button>
+            </div>
+          </div>
+        </form>
+      `);
+      document.getElementById('bookForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const item = {
+          id: b ? b.id : uid('b'),
+          title: fd.get('title').trim(),
+          author: fd.get('author').trim(),
+          pagesRead: Math.max(0, Number(fd.get('pagesRead')) || 0),
+          totalPages: Math.max(1, Number(fd.get('totalPages')) || 100),
+          status: fd.get('status'),
+          color: b?.color || PASTEL_PALETTE[state.books.length % PASTEL_PALETTE.length],
+          updatedAt: new Date().toISOString()
+        };
+        if (b) state.books[state.books.findIndex((x) => x.id === b.id)] = item;
+        else state.books.push(item);
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    // SCREEN 11: FOCUS FOREST
+    function renderForest() {
+      const ft = state.ui.forestTimer;
+      const totalSec = ft.durationMin * 60;
+      const elapsed = totalSec - ft.remainingSec;
+      const progress = totalSec > 0 ? Math.min(1, Math.max(0, elapsed / totalSec)) : 0;
+      const mins = String(Math.floor(ft.remainingSec / 60)).padStart(2, '0');
+      const secs = String(ft.remainingSec % 60).padStart(2, '0');
+      const xp = state.forest.xp || 0;
+      const lvl = Math.floor(xp / 100) + 1;
+      const lvlPct = xp % 100;
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('forestTitle')}</h1>
+            <p class="page-sub">${t('forestSub')}</p>
+          </div>
+          <span class="pill">🌲 ${t('level')} ${lvl} · ${xp} XP</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="text-align:center;">
+            ${renderTreeStageSVG(ft.running || elapsed > 0 ? progress : 0.25)}
+            <div class="serif" style="font-size:44px; letter-spacing:0.03em; margin:4px 0 12px;">${mins}:${secs}</div>
+            <div style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+              ${[15, 25, 45, 60].map((m) => `
+                <button class="btn btn-sm ${ft.durationMin === m ? 'btn-primary' : 'btn-soft'}" ${ft.running ? 'disabled' : ''} onclick="setForestDuration(${m})">${m}m</button>
+              `).join('')}
+            </div>
+            <div style="display:flex; justify-content:center; gap:10px;">
+              <button class="btn ${ft.running ? 'btn-honey' : 'btn-primary'}" onclick="toggleForestTimer()">
+                ${ft.running ? '⏸ ' + t('pause') : '🌱 ' + t('plantTree')}
+              </button>
+              <button class="btn btn-soft" onclick="resetForestTimer()">${t('resetBtn')}</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 style="font-size:18px;">${t('treesPlanted')} (${state.forest.trees.length})</h3>
+              <span style="font-size:12.5px; color:var(--text-muted);">${lvlPct}/100 XP</span>
+            </div>
+            <div class="habit-progress-bar" style="margin-bottom:16px;">
+              <div class="habit-progress-fill" style="width:${lvlPct}%;"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(74px, 1fr)); gap:10px; max-height:270px; overflow-y:auto;">
+              ${state.forest.trees.slice().reverse().map((tr) => `
+                <div class="card-soft" style="padding:10px 6px; text-align:center;">
+                  <div style="font-size:26px;">🌳</div>
+                  <div style="font-size:11.5px; font-weight:700;">${tr.minutes}m</div>
+                  <div style="font-size:10px; color:var(--text-muted);">${tr.date.slice(5)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function setForestDuration(m) {
+      state.ui.forestTimer.durationMin = m;
+      state.ui.forestTimer.remainingSec = m * 60;
+      render();
+    }
+
+    function toggleForestTimer() {
+      state.ui.forestTimer.running = !state.ui.forestTimer.running;
+      render();
+    }
+
+    function resetForestTimer() {
+      state.ui.forestTimer.running = false;
+      state.ui.forestTimer.remainingSec = state.ui.forestTimer.durationMin * 60;
+      render();
+    }
+
+    function completeForestTree() {
+      const m = state.ui.forestTimer.durationMin;
+      state.ui.forestTimer.running = false;
+      state.ui.forestTimer.remainingSec = m * 60;
+      state.forest.trees.push({ id: uid('tr'), date: todayKey(), minutes: m, label: 'Focus' });
+      state.forest.xp = (state.forest.xp || 0) + 25;
+      // Also feed Deep Work habit
+      const dw = state.habits.find((h) => h.id === 'h_deepwork' || h.seedKey === 'deepwork');
+      if (dw) setHabitValue(dw.id, getHabitValue(dw.id, todayKey()) + m, todayKey(), true);
+      persist();
+      showToast(t('toasts.treeGrown'));
+      render();
+    }
+
+    // SCREEN 12: BREATHE (4-4-4-4 and 4-7-8)
+    const BREATHE_MODES = {
+      box: [
+        { key: 'inhale', sec: 4, scale: 1.38 },
+        { key: 'hold', sec: 4, scale: 1.38 },
+        { key: 'exhale', sec: 4, scale: 0.86 },
+        { key: 'rest', sec: 4, scale: 0.86 }
+      ],
+      calm: [
+        { key: 'inhale', sec: 4, scale: 1.4 },
+        { key: 'hold', sec: 7, scale: 1.4 },
+        { key: 'exhale', sec: 8, scale: 0.84 }
+      ]
+    };
+
+    function playGentleChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.72);
+      } catch {}
+    }
+
+    function renderBreathe() {
+      const b = state.ui.breathe;
+      const phases = BREATHE_MODES[b.mode];
+      const curPhase = phases[b.phaseIdx % phases.length];
+      const scale = b.running ? curPhase.scale : 1;
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('breatheTitle')}</h1>
+            <p class="page-sub">${t('breatheSub')}</p>
+          </div>
+          <span class="pill lavender">${t('cycles')}: ${b.cycles}</span>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-bottom:10px;">
+            <button class="btn btn-sm ${b.mode === 'box' ? 'btn-primary' : 'btn-soft'}" onclick="setBreatheMode('box')">${t('boxBreath')}</button>
+            <button class="btn btn-sm ${b.mode === 'calm' ? 'btn-primary' : 'btn-soft'}" onclick="setBreatheMode('calm')">${t('calmBreath')}</button>
+            <button class="btn btn-sm ${b.chime ? 'btn-honey' : 'btn-soft'}" onclick="state.ui.breathe.chime=!state.ui.breathe.chime;render();">🔔 ${t('chime')}</button>
+          </div>
+
+          <div class="breathe-stage">
+            <div class="breathe-orb-wrap">
+              <div class="breathe-orb" style="transform:scale(${scale});">
+                <div class="serif" style="font-size:20px; text-align:center;">${b.running ? t(curPhase.key) : t('nav.breathe')}</div>
+                <div style="font-size:28px; font-weight:700; margin-top:2px;">${b.running ? b.secLeft : '•'}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn ${b.running ? 'btn-honey' : 'btn-primary'}" onclick="toggleBreathe()">
+                ${b.running ? '⏸ ' + t('pause') : '▶ ' + t('start')}
+              </button>
+              <button class="btn btn-soft" onclick="resetBreathe()">${t('resetBtn')}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function setBreatheMode(mode) {
+      state.ui.breathe.mode = mode;
+      state.ui.breathe.running = false;
+      state.ui.breathe.phaseIdx = 0;
+      state.ui.breathe.secLeft = BREATHE_MODES[mode][0].sec;
+      render();
+    }
+
+    function toggleBreathe() {
+      const b = state.ui.breathe;
+      b.running = !b.running;
+      if (b.running && b.chime) playGentleChime();
+      render();
+    }
+
+    function resetBreathe() {
+      const b = state.ui.breathe;
+      b.running = false;
+      b.phaseIdx = 0;
+      b.secLeft = BREATHE_MODES[b.mode][0].sec;
+      b.cycles = 0;
+      render();
+    }
+
+    // SCREEN 13: LIFE BALANCE
+    function computeLifeBalanceScores() {
+      const areas = ['health', 'work', 'family', 'money', 'learning', 'rest'];
+      const tk = todayKey();
+      return areas.map((area) => {
+        const areaHabits = state.habits.filter((h) => h.category === area);
+        const areaGoals = state.goals.filter((g) => g.category === area);
+        let habitScore = null;
+        if (areaHabits.length > 0) {
+          let hits = 0, possible = 0;
+          for (let i = 0; i < 7; i++) {
+            const dk = addDays(tk, -i);
+            areaHabits.forEach((h) => {
+              if (isHabitScheduledOn(h, dk)) {
+                possible++;
+                if (isHabitCompleteOnDate(h, dk)) hits++;
+              }
+            });
+          }
+          habitScore = possible > 0 ? Math.round((hits / possible) * 100) : 0;
+        }
+        let goalScore = null;
+        if (areaGoals.length > 0) {
+          const avg = areaGoals.reduce((s, g) => s + Math.min(100, (Number(g.current) / Math.max(1, Number(g.target))) * 100), 0) / areaGoals.length;
+          goalScore = Math.round(avg);
+        }
+        let score = 0;
+        if (habitScore !== null && goalScore !== null) score = Math.round(habitScore * 0.65 + goalScore * 0.35);
+        else if (habitScore !== null) score = habitScore;
+        else if (goalScore !== null) score = goalScore;
+        return { area, score, habitCount: areaHabits.length, goalCount: areaGoals.length };
+      });
+    }
+
+    function renderBalance() {
+      const scores = computeLifeBalanceScores();
+      const colors = ['#7CA982', '#E9BE74', '#E8A598', '#94BBD9', '#D4A373', '#B8A9C9'];
+      const cx = 150, cy = 150, maxR = 105;
+      const pts = scores.map((s, i) => {
+        const angle = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const r = Math.max(16, (s.score / 100) * maxR);
+        return {
+          x: cx + Math.cos(angle) * r,
+          y: cy + Math.sin(angle) * r,
+          lx: cx + Math.cos(angle) * (maxR + 24),
+          ly: cy + Math.sin(angle) * (maxR + 24),
+          label: t('areas.' + s.area),
+          score: s.score
+        };
+      });
+      const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('balanceTitle')}</h1>
+            <p class="page-sub">${t('balanceSub')}</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="display:flex; align-items:center; justify-content:center;">
+            <svg viewBox="0 0 300 300" style="width:100%; max-width:320px;">
+              ${[0.25, 0.5, 0.75, 1].map((r) => `<circle cx="${cx}" cy="${cy}" r="${maxR * r}" fill="none" stroke="var(--border)" stroke-dasharray="3 4"/>`).join('')}
+              <polygon points="${poly}" fill="color-mix(in srgb, var(--sage) 32%, transparent)" stroke="var(--sage-deep)" stroke-width="2.5"/>
+              ${pts.map((p, i) => `
+                <circle cx="${p.x}" cy="${p.y}" r="5.5" fill="${colors[i]}"/>
+                <text x="${p.lx}" y="${p.ly}" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="600" fill="var(--text)">${escapeHtml(p.label)}</text>
+              `).join('')}
+            </svg>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+            ${scores.map((s, i) => `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:5px;">
+                  <strong>${t('areas.' + s.area)}</strong>
+                  <span style="color:var(--text-muted);">${s.score}%</span>
+                </div>
+                <div class="habit-progress-bar" style="height:10px;">
+                  <div class="habit-progress-fill" style="width:${s.score}%; background:${colors[i]};"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // SCREEN 14: VISION BOARD
+    function renderVision() {
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('visionTitle')}</h1>
+            <p class="page-sub">${t('visionSub')}</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openVisionModal()">+ ${t('addVision')}</button>
+        </div>
+
+        <div class="card" style="margin-bottom:18px; background:var(--sage-soft); border-color:color-mix(in srgb, var(--sage) 40%, var(--border)); text-align:center;">
+          <div class="field-label" style="color:var(--sage-deep);">${t('yearlyTheme')}</div>
+          <input class="input serif" style="text-align:center; font-size:22px; background:transparent; border:none; font-weight:600;" value="${escapeHtml(state.vision.theme)}" onchange="state.vision.theme=this.value;persist();showToast(t('toasts.saved'));" />
+        </div>
+
+        <div class="grid-3">
+          ${state.vision.cards.map((c) => `
+            <article class="card" style="padding:0; overflow:hidden;">
+              <div style="aspect-ratio:16/10; background:var(--surface-tint); overflow:hidden;">
+                ${c.image
+                  ? `<img src="${c.image}" alt="${escapeHtml(c.caption)}" style="width:100%; height:100%; object-fit:cover; display:block;" />`
+                  : (VISION_ARTWORKS[c.art]?.svg || VISION_ARTWORKS.sunrise.svg)}
+              </div>
+              <div style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span style="font-weight:600; font-size:14.5px;">${escapeHtml(c.caption)}</span>
+                <button class="btn-icon" style="width:30px; height:30px; min-height:30px;" onclick="state.vision.cards=state.vision.cards.filter(x=>x.id!=='${c.id}');persist();render();" aria-label="Delete">✕</button>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </div>`;
+    }
+
+    function openVisionModal() {
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${t('addVision')}</h2>
+        <form id="visionForm" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label class="field-label">${t('caption')}</label>
+            <input class="input" name="caption" required placeholder="e.g. Peaceful mornings in the garden" />
+          </div>
+          <div>
+            <label class="field-label">${t('uploadPhoto')}</label>
+            <input class="input" type="file" accept="image/*" id="visionFileInput" style="padding:8px;" />
+          </div>
+          <div>
+            <label class="field-label">${t('orBuiltIn')}</label>
+            <select class="select" name="art">
+              ${Object.entries(VISION_ARTWORKS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
+            </select>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+            <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+            <button type="submit" class="btn btn-primary">${t('save')}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('visionForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const file = document.getElementById('visionFileInput').files[0];
+        let imgData = '';
+        if (file) {
+          imgData = await compressImageToDataURL(file, 640);
+        }
+        state.vision.cards.push({
+          id: uid('v'),
+          caption: fd.get('caption').trim(),
+          art: fd.get('art') || 'sunrise',
+          image: imgData,
+          updatedAt: new Date().toISOString()
+        });
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    function compressImageToDataURL(file, maxW = 640) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = () => resolve('');
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // SCREEN 15: NOTES
+    function renderNotes() {
+      const q = (state.ui.notesSearch || '').toLowerCase();
+      const filtered = state.notes
+        .filter((n) => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('notesTitle')}</h1>
+            <p class="page-sub">${t('notesSub')}</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openNoteModal()">+ ${t('addNote')}</button>
+        </div>
+
+        <input class="input" style="max-width:420px; margin-bottom:16px;" placeholder="${t('searchNotes')}" value="${escapeHtml(state.ui.notesSearch)}" oninput="state.ui.notesSearch=this.value;render();" />
+
+        <div class="grid-3">
+          ${filtered.map((n) => `
+            <article class="card" style="display:flex; flex-direction:column; gap:8px; cursor:pointer;" onclick="openNoteModal('${n.id}')">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="font-size:17px;">${n.pinned ? '📌 ' : ''}${escapeHtml(n.title || 'Untitled')}</h3>
+              </div>
+              <p style="font-size:14px; color:var(--text-muted); white-space:pre-wrap; flex:1;">${escapeHtml(n.body)}</p>
+              <div style="font-size:11.5px; color:var(--text-muted);">${(n.updatedAt || '').slice(0, 10)}</div>
+            </article>
+          `).join('')}
+        </div>
+      </div>`;
+    }
+
+    function openNoteModal(noteId = null) {
+      const n = noteId ? state.notes.find((x) => x.id === noteId) : null;
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:14px;">${n ? t('edit') : t('addNote')}</h2>
+        <form id="noteForm" style="display:flex; flex-direction:column; gap:12px;">
+          <input class="input" name="title" placeholder="${t('title')}" value="${escapeHtml(n?.title || '')}" />
+          <textarea class="textarea" name="body" style="min-height:170px;" required placeholder="...">${escapeHtml(n?.body || '')}</textarea>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13.5px;">
+            <input type="checkbox" name="pinned" ${n?.pinned ? 'checked' : ''} style="width:18px; height:18px; accent-color:var(--sage);" />
+            Pin to top
+          </label>
+          <div style="display:flex; justify-content:space-between; margin-top:6px;">
+            ${n ? `<button type="button" class="btn btn-soft" onclick="state.notes=state.notes.filter(x=>x.id!=='${n.id}');persist();closeModal();render();">🗑 ${t('delete')}</button>` : '<span></span>'}
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+              <button type="submit" class="btn btn-primary">${t('save')}</button>
+            </div>
+          </div>
+        </form>
+      `);
+      document.getElementById('noteForm').onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const item = {
+          id: n ? n.id : uid('n'),
+          title: fd.get('title').trim() || 'Note',
+          body: fd.get('body').trim(),
+          pinned: fd.get('pinned') === 'on',
+          updatedAt: new Date().toISOString()
+        };
+        if (n) state.notes[state.notes.findIndex((x) => x.id === n.id)] = item;
+        else state.notes.unshift(item);
+        persist();
+        closeModal();
+        render();
+      };
+    }
+
+    // SCREEN 16: SUNDAY RESET
+    function renderReset() {
+      const wk = getWeekKey(todayKey());
+      const tk = todayKey();
+      const rec = state.resets[wk] || { q1: '', q2: '', q3: '', top3: ['', '', ''] };
+
+      let totalBlooms = 0, totalWater = 0;
+      for (let i = 0; i < 7; i++) {
+        const dk = addDays(tk, -i);
+        totalBlooms += state.habits.filter((h) => isHabitCompleteOnDate(h, dk)).length;
+        totalWater += getHabitValue('h_water', dk);
+      }
+      const focusMin = state.forest.trees
+        .filter((tr) => tr.date >= addDays(tk, -6))
+        .reduce((s, tr) => s + Number(tr.minutes || 0), 0);
+
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('resetTitle')}</h1>
+            <p class="page-sub">${t('resetSub')}</p>
+          </div>
+          <span class="pill honey">Week of ${wk}</span>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div class="card">
+            <div class="field-label">🌿 ${t('completed')} (7d)</div>
+            <div class="serif" style="font-size:28px;">${totalBlooms}</div>
+          </div>
+          <div class="card">
+            <div class="field-label">🌙 ${t('weeklyAvg')}</div>
+            <div class="serif" style="font-size:28px;">${getWeeklySleepAvg()} ${t('hours')}</div>
+          </div>
+          <div class="card">
+            <div class="field-label">💧 ${t('quickWater')} / 🌲 Focus</div>
+            <div class="serif" style="font-size:24px;">${totalWater} ${t('glasses')} · ${focusMin}m</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:19px;">🌿 ${t('reflections')}</h3>
+            <div>
+              <label class="field-label">${t('q1')}</label>
+              <textarea class="textarea" id="resetQ1" style="min-height:80px;">${escapeHtml(rec.q1)}</textarea>
+            </div>
+            <div>
+              <label class="field-label">${t('q2')}</label>
+              <textarea class="textarea" id="resetQ2" style="min-height:80px;">${escapeHtml(rec.q2)}</textarea>
+            </div>
+            <div>
+              <label class="field-label">${t('q3')}</label>
+              <textarea class="textarea" id="resetQ3" style="min-height:80px;">${escapeHtml(rec.q3)}</textarea>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+            <h3 style="font-size:19px;">✨ ${t('nextWeekTop3')}</h3>
+            ${[0, 1, 2].map((i) => `
+              <div>
+                <label class="field-label">#${i + 1}</label>
+                <input class="input" id="resetTop${i}" value="${escapeHtml(rec.top3?.[i] || '')}" placeholder="${t('addPriority')}" />
+              </div>
+            `).join('')}
+            <button class="btn btn-primary" style="margin-top:auto;" onclick="saveSundayReset('${wk}')">${t('save')}</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function saveSundayReset(wk) {
+      state.resets[wk] = {
+        q1: document.getElementById('resetQ1').value.trim(),
+        q2: document.getElementById('resetQ2').value.trim(),
+        q3: document.getElementById('resetQ3').value.trim(),
+        top3: [
+          document.getElementById('resetTop0').value.trim(),
+          document.getElementById('resetTop1').value.trim(),
+          document.getElementById('resetTop2').value.trim()
+        ],
+        updatedAt: new Date().toISOString()
+      };
+      persist();
+      showToast(t('toasts.saved'));
+    }
+
+    // SCREEN 17: SETTINGS
+    function renderSettings() {
+      const s = state.settings;
+      return `<div class="view-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">${t('settingsTitle')}</h1>
+            <p class="page-sub">${t('settingsSub')}</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="display:flex; flex-direction:column; gap:16px;">
+            <div>
+              <label class="field-label">${t('yourName')}</label>
+              <input class="input" value="${escapeHtml(s.name)}" onchange="state.settings.name=this.value.trim()||'Friend';persist();showToast(t('toasts.saved'));" />
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div>
+                <div style="font-weight:600;">${t('language')}</div>
+                <div class="page-sub">English / العربية (RTL)</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm ${s.lang === 'en' ? 'btn-primary' : 'btn-soft'}" onclick="setLang('en')">English</button>
+                <button class="btn btn-sm ${s.lang === 'ar' ? 'btn-primary' : 'btn-soft'}" onclick="setLang('ar')">العربية</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label">${t('currency')}</label>
+                <select class="select" onchange="state.settings.currency=this.value;persist();render();">
+                  ${['EGP', 'USD', 'EUR', 'SAR', 'AED', 'GBP'].map((c) => `<option value="${c}" ${s.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="field-label">${t('weekStart')}</label>
+                <select class="select" onchange="state.settings.weekStart=Number(this.value);persist();render();">
+                  <option value="6" ${s.weekStart === 6 ? 'selected' : ''}>${I18N[s.lang].dayNamesFull[6]}</option>
+                  <option value="0" ${s.weekStart === 0 ? 'selected' : ''}>${I18N[s.lang].dayNamesFull[0]}</option>
+                  <option value="1" ${s.weekStart === 1 ? 'selected' : ''}>${I18N[s.lang].dayNamesFull[1]}</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <div style="font-weight:600;">${t('nightMode')}</div>
+                <div class="page-sub">Soft twilight theme</div>
+              </div>
+              <button class="switch ${s.nightMode ? 'on' : ''}" onclick="toggleNightQuick()" role="switch" aria-checked="${s.nightMode}" aria-label="${t('nightMode')}"></button>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+            <h3 style="font-size:19px;">📦 ${t('dataBackup')}</h3>
+            <p class="page-sub">Move your garden between your Windows PC and Android phone anytime using one JSON file.</p>
+            <button class="btn btn-primary" onclick="exportBackup()">⬇ ${t('exportData')}</button>
+            <label class="btn btn-soft" style="cursor:pointer;">
+              ⬆ ${t('importData')}
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackup(this)" />
+            </label>
+            <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+            <button class="btn btn-honey" onclick="confirmResetModal()">↺ ${t('resetAll')}</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function setLang(lang) {
+      state.settings.lang = lang;
+      persist();
+      applyThemeAndDir();
+      render();
+    }
+
+    function exportBackup() {
+      const toSave = { ...state };
+      delete toSave.ui;
+      BloomStorage.exportJSON(toSave);
+      showToast(t('toasts.exported'));
+    }
+
+    function importBackup(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = BloomStorage.parseImport(reader.result);
+          const curUi = state.ui;
+          const def = createDefaultState();
+          state = {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) },
+            money: { ...def.money, ...(parsed.money || {}) },
+            forest: { ...def.forest, ...(parsed.forest || {}) },
+            vision: { ...def.vision, ...(parsed.vision || {}) },
+            ui: curUi
+          };
+          persist();
+          applyThemeAndDir();
+          showToast(t('toasts.imported'));
+          render();
+        } catch {
+          showToast(t('toasts.importErr'));
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function confirmResetModal() {
+      openModal(`
+        <h2 style="font-size:21px; margin-bottom:10px;">${t('resetAll')}</h2>
+        <p class="page-sub" style="margin-bottom:18px;">${t('resetWarn')}</p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-soft" onclick="closeModal()">${t('cancel')}</button>
+          <button class="btn btn-honey" onclick="performFullReset()">${t('confirmReset')}</button>
+        </div>
+      `);
+    }
+
+    function performFullReset() {
+      const curUi = state.ui;
+      state = createDefaultState();
+      state.ui = curUi;
+      persist();
+      applyThemeAndDir();
+      closeModal();
+      showToast(t('toasts.resetDone'));
+      render();
+    }
+
+    /* =========================================================================
+       9. MODAL, THEME, RENDERER & LIVE TIMERS
+       ========================================================================= */
+    function openModal(html) {
+      document.getElementById('modalBox').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+    document.getElementById('moreSheetBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'moreSheetBackdrop') closeMoreSheet();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeModal(); closeMoreSheet(); }
+    });
+
+    function applyThemeAndDir() {
+      const html = document.documentElement;
+      const isAr = state.settings.lang === 'ar';
+      html.lang = isAr ? 'ar' : 'en';
+      html.dir = isAr ? 'rtl' : 'ltr';
+      html.dataset.theme = state.settings.nightMode ? 'night' : 'light';
+      document.getElementById('metaThemeColor').setAttribute('content', state.settings.nightMode ? '#141917' : '#4A7C59');
+    }
+
+    const VIEW_RENDERERS = {
+      today: renderToday,
+      habits: renderHabits,
+      water: renderWater,
+      sleep: renderSleep,
+      plan: renderPlan,
+      calendar: renderCalendar,
+      goals: renderGoals,
+      journal: renderJournal,
+      money: renderMoney,
+      library: renderLibrary,
+      forest: renderForest,
+      breathe: renderBreathe,
+      balance: renderBalance,
+      vision: renderVision,
+      notes: renderNotes,
+      reset: renderReset,
+      settings: renderSettings
+    };
+
+    function render() {
+      renderNavigation();
+      const fn = VIEW_RENDERERS[state.ui.view] || renderToday;
+      document.getElementById('mainContent').innerHTML = fn();
+    }
+
+    // 1-second live heartbeat for Habit Timers, Focus Forest, and Breathing
+    setInterval(() => {
+      let needsRender = false;
+
+      // Active habit timers
+      const activeTimers = Object.keys(state.ui.activeHabitTimers);
+      if (activeTimers.length > 0 && (state.ui.view === 'habits' || state.ui.view === 'today')) {
+        needsRender = true;
+      }
+
+      // Focus Forest timer
+      if (state.ui.forestTimer.running) {
+        state.ui.forestTimer.remainingSec--;
+        if (state.ui.forestTimer.remainingSec <= 0) {
+          completeForestTree();
+          return;
+        }
+        if (state.ui.view === 'forest') needsRender = true;
+      }
+
+      // Breathing timer
+      if (state.ui.breathe.running) {
+        const b = state.ui.breathe;
+        b.secLeft--;
+        if (b.secLeft <= 0) {
+          const phases = BREATHE_MODES[b.mode];
+          b.phaseIdx = (b.phaseIdx + 1) % phases.length;
+          if (b.phaseIdx === 0) b.cycles++;
+          b.secLeft = phases[b.phaseIdx].sec;
+          if (b.chime) playGentleChime();
+        }
+        if (state.ui.view === 'breathe') needsRender = true;
+      }
+
+      if (needsRender) render();
+    }, 1000);
+
+    // Midnight rollover watcher (checks every 30s so daily views reset cleanly at 00:00)
+    setInterval(() => {
+      const nowKey = todayKey();
+      if (nowKey !== state.ui.lastKnownDate) {
+        state.ui.lastKnownDate = nowKey;
+        state.ui.calSelected = nowKey;
+        state.ui.journalDate = nowKey;
+        render();
+      }
+    }, 30000);
+
+    // Register Service Worker for offline PWA support (only over http/https)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Boot
+    applyThemeAndDir();
+    render();
+  </script>
+</body>
+</html>

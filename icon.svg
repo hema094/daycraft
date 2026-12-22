@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="gbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F3EE"/>
+      <stop offset="100%" stop-color="#E4EFE7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#gbg)"/>
+  <circle cx="352" cy="148" r="52" fill="#D4A657" opacity="0.9"/>
+  <path d="M0 368 Q140 318 280 354 T512 340 L512 512 L0 512 Z" fill="#B6CEBC"/>
+  <path d="M0 416 Q190 374 350 404 T512 394 L512 512 L0 512 Z" fill="#4A7C59"/>
+  <!-- Minimalist Pine Emblem -->
+  <g transform="translate(256, 252)">
+    <rect x="-12" y="72" width="24" height="68" rx="8" fill="#6E5540"/>
+    <polygon points="0,-118 -78,4 78,4" fill="#4A7C59"/>
+    <polygon points="0,-60 -94,54 94,54" fill="#355E42"/>
+    <polygon points="0,-10 -106,96 106,96" fill="#2A4D36"/>
+  </g>
+</svg>
